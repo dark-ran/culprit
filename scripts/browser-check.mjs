@@ -129,6 +129,25 @@ checks['the found line does not hide the next one'] = async (p) => {
   const [hit, next] = await p.evaluate(() => { const r = document.querySelector('.row.hit'); return [r.getBoundingClientRect().bottom, r.nextElementSibling.getBoundingClientRect().top]; });
   assert.ok(next >= hit - 1, `${next} < ${hit}`);
 };
+checks['a z-index without a position'] = async (p) => {
+  await start(p);
+  await p.click('#open-own');
+  await p.fill('#own-html', '<!doctype html><div class="menu">Menu</div><div class="bar">Bar</div>');
+  await p.fill('#own-css', '.menu{height:100px;z-index:100;background:#fc0}\n.bar{height:100px;margin-top:-100px;position:relative;background:#eee}');
+  await p.click('#own-go');
+  await p.waitForFunction(() => /div\.menu is hidden/.test(document.querySelector('#verdict').textContent));
+  await p.click('#go');
+  await p.waitForFunction(() => /A line is missing/.test(document.querySelector('#verdict').textContent));
+  assert.match(await text(p), /z-index 100[\s\S]*position: relative;/);
+};
+checks['the copied fix is the fix on screen'] = async (p) => {
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await start(p, 'scroll');
+  await find(p);
+  await p.getByText('Copy fix').click();
+  const copied = await p.evaluate(() => navigator.clipboard.readText());
+  assert.match(copied, /^\/\* \.signup__field, line 178 of style\.css\. Replaces min-width: 460px; \*\/\nmin-width: min\(460px, 100%\);$/);
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));

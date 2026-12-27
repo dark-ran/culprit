@@ -42,7 +42,7 @@ button, textarea, select { font: inherit; color: inherit; }
 .stage__fit { position: absolute; top: 0; left: 50%; transform-origin: 0 0; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgb(20 24 40 / 0.1); }
 .stage iframe { display: block; border: 0; background: #fff; transition: opacity 0.15s; }
 .testing iframe { opacity: 0.16; }
-.glass { position: absolute; inset: 0; overflow: hidden; cursor: default; touch-action: none; }
+.glass { user-select: none; -webkit-user-select: none; position: absolute; inset: 0; overflow: hidden; cursor: default; touch-action: none; }
 .pointing .glass { cursor: crosshair; }
 .box { position: absolute; border: 3px solid var(--guilty); pointer-events: none; }
 .box span { position: absolute; left: -3px; bottom: 100%; padding: 1px 7px; background: var(--guilty); color: #fff; font: 600 13px/1.5 var(--mono); white-space: nowrap; }
@@ -132,10 +132,15 @@ textarea { width: 100%; height: 220px; padding: 10px 12px; border: 1px solid var
   body { height: 100dvh; }
   .stage { flex: 1; height: auto; min-height: 0; }
   .case { overflow: hidden; }
-  .verdict { max-height: 66%; overflow: auto; flex: none; }
+  .verdict { max-height: 72%; overflow: auto; flex: none; }
   .source { min-height: 0; }
   .code, .map, .source__body { height: auto; }
   .map { align-self: stretch; }
+}
+@media (min-width: 901px) and (max-width: 1340px) {
+  .pick { gap: 6px; }
+  .pick__list { gap: 6px; }
+  .pick .button, .pick__list button { padding: 6px 10px; }
 }
 @media (max-width: 900px) {
   .top { flex-wrap: wrap; gap: 4px 14px; padding: 14px 16px 10px; }

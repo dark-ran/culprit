@@ -1,0 +1,204 @@
+[
+ {
+  "id": 44446671,
+  "votes": 298,
+  "title": "My position: sticky element isn't sticky when using flexbox",
+  "symptom": "sticky",
+  "status": "found",
+  "line": ".flexbox-wrapper { display: flex }",
+  "fix": ".sticky { align-self: start; }",
+  "others": [],
+  "verdict": "same"
+ },
+ {
+  "id": 49848196,
+  "votes": 27,
+  "title": "'position: sticky' not working when 'height' is defined",
+  "symptom": "sticky",
+  "status": "found",
+  "line": "html, body { height: 100% }",
+  "others": [
+   "#main { height: 92% }"
+  ],
+  "verdict": "same"
+ },
+ {
+  "id": 47723554,
+  "votes": 16,
+  "title": "Why is my position:sticky not working?",
+  "symptom": "sticky",
+  "status": "markup",
+  "others": [],
+  "verdict": "same"
+ },
+ {
+  "id": 5218927,
+  "votes": 535,
+  "title": "z-index not working with fixed positioning",
+  "symptom": "covered",
+  "status": "markup",
+  "fix": "#over { position: relative; }",
+  "others": [],
+  "verdict": "same"
+ },
+ {
+  "id": 20971340,
+  "votes": 76,
+  "title": "CSS z-index not working (position absolute)",
+  "symptom": "covered",
+  "status": "found",
+  "line": ".absolute { z-index: 0 }",
+  "fix": "z-index: auto",
+  "others": [
+   ".absolute { position: absolute }",
+   ".absolute { height: 50px }",
+   ".absolute { width: 200px }"
+  ],
+  "verdict": "same"
+ },
+ {
+  "id": 32816750,
+  "votes": 23,
+  "title": "Why \"z-index\" does not work for element having transform: translateY()",
+  "symptom": "covered",
+  "status": "markup",
+  "fix": ".up { position: relative; }",
+  "others": [],
+  "verdict": "other"
+ },
+ {
+  "id": 19841997,
+  "votes": 19,
+  "title": "Is position: fixed z-index relative to its parent's z-index?",
+  "symptom": "covered",
+  "status": "found",
+  "line": ".outer { z-index: 2 }",
+  "fix": "z-index: auto",
+  "others": [
+   ".fade { z-index: 3 }",
+   ".outer { position: relative }",
+   ".fade { bottom: 0 }",
+   ".fade { position: fixed }"
+  ],
+  "verdict": "same"
+ },
+ {
+  "id": 36073656,
+  "votes": 12,
+  "title": "element with higher z-index value not overlaying another",
+  "status": "nothing measurable",
+  "verdict": "miss"
+ },
+ {
+  "id": 35772655,
+  "votes": 9,
+  "title": "Using z-index to get div above another div",
+  "symptom": "covered",
+  "status": "markup",
+  "fix": ".div1 { position: relative; }",
+  "others": [],
+  "verdict": "same"
+ },
+ {
+  "id": 271067,
+  "votes": 486,
+  "title": "How can I make a TextArea 100% width without overflowing when padding is present in CSS?",
+  "symptom": "sticksOut",
+  "status": "found",
+  "line": "textarea { width: 100% }",
+  "fix": "box-sizing: border-box; width: 100%",
+  "others": [],
+  "verdict": "same"
+ },
+ {
+  "id": 36230944,
+  "votes": 390,
+  "title": "Prevent flex items from overflowing a container",
+  "symptom": "sticksOut",
+  "status": "found",
+  "line": "article { flex: 1 0 auto }",
+  "fix": "flex: 0 1 auto",
+  "others": [
+   "main { display: flex }"
+  ],
+  "verdict": "same"
+ },
+ {
+  "id": 6601148,
+  "votes": 170,
+  "title": "100% width table overflowing div container",
+  "symptom": "sticksOut",
+  "status": "found",
+  "line": ".page { width: 280px }",
+  "fix": ".my-table { overflow-wrap: anywhere; }",
+  "others": [],
+  "verdict": "other"
+ },
+ {
+  "id": 43809612,
+  "votes": 113,
+  "title": "Prevent a child element from overflowing its parent in flexbox",
+  "symptom": "sticksOut",
+  "status": "found",
+  "line": ".card-wrapper { display: flex }",
+  "fix": ".card { min-width: 0; }",
+  "others": [
+   ".card div:nth-child(1) { white-space: nowrap }",
+   ".card-wrapper { width: 33.33% }"
+  ],
+  "verdict": "same"
+ },
+ {
+  "id": 12022288,
+  "votes": 77,
+  "title": "How to keep a flex item from overflowing due to its text?",
+  "symptom": "sticksOut",
+  "status": "found",
+  "line": "div { white-space: nowrap }",
+  "fix": "white-space: normal",
+  "others": [],
+  "verdict": "other"
+ },
+ {
+  "id": 38066204,
+  "votes": 62,
+  "title": "Prevent child div from overflowing parent div",
+  "status": "nothing measurable",
+  "verdict": "miss"
+ },
+ {
+  "id": 50068078,
+  "votes": 33,
+  "title": "How to prevent flex-items from overflowing flex parent with no wrap?",
+  "symptom": "sticksOut",
+  "status": "found",
+  "line": ".child { min-width: 100px }",
+  "fix": ".child { min-width: 0; }",
+  "others": [
+   ".parent { display: flex }"
+  ],
+  "verdict": "other"
+ },
+ {
+  "id": 35659540,
+  "votes": 13,
+  "title": "Table inside Flexbox Wider than the Page",
+  "symptom": "scroll",
+  "status": "found",
+  "line": "#flex { display: flex } + #flex { display: -webkit-flex }",
+  "fix": "#flex > div { overflow-wrap: anywhere; }",
+  "others": [],
+  "verdict": "other"
+ },
+ {
+  "id": 12777034,
+  "votes": 10,
+  "title": "Text overflowing the sides of its container div",
+  "symptom": "sticksOut",
+  "status": "found",
+  "line": "#main { width: 960px }",
+  "fix": "#main > p { overflow-wrap: anywhere; }",
+  "others": [],
+  "verdict": "same"
+ }
+]

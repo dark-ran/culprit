@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ddmin } from '../src/engine.js';
 import { parseCss, blank, spread } from '../src/css.js';
 
 const list = (css) => parseCss(css).map((d) => `${d.selector}|${d.prop}|${d.value}${d.important ? '!' : ''}`);
@@ -44,4 +45,8 @@ test('spreading out minified css keeps every declaration', () => {
   assert.deepEqual(parseCss(wide).map(pick), parseCss(css).map(pick));
   assert.ok(new Set(parseCss(wide).map((d) => d.line)).size === parseCss(css).length);
   assert.equal(spread('.a { color: red; }'), '.a { color: red; }');
+});
+test('delta debugging keeps exactly the items that matter together', async () => {
+  const items = Array.from({ length: 200 }, (_, i) => i);
+  assert.deepEqual(await ddmin(items, async (x) => x.includes(17) && x.includes(180)), [17, 180]);
 });

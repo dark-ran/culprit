@@ -86,9 +86,11 @@ export class Search {
     this.shapes = this.live.shapes();
     let survivors, answers = [], capped = false;
     try {
+      if (this.idle() && (await this.fixes(new Set(), null, `${selectorFor(this.symptom.el)} { position: relative; }`))) return { status: 'markup', idle: true, answers: [], tests: this.tests, before: full };
       survivors = await this.shrink();
       const first = new Set(survivors);
       for (const d of [...first, ...this.live.decls.filter((x) => !first.has(x) && this.touches(x))]) {
+        if (this.symptom.type === 'covered' && PAINT.test(d.prop)) continue;
         if (await this.fixes(new Set([d]))) answers.push([d]);
       }
       if (!answers.length && survivors) answers = await this.accuse(survivors);
@@ -109,6 +111,14 @@ export class Search {
     ranked.sort((a, b) => a.set.length - b.set.length || a.moved - b.moved || usual(this.symptom.type, a.set[0]) - usual(this.symptom.type, b.set[0]) || a.shift - b.shift);
     this.live.apply(new Set());
     return { status: ranked.length ? 'found' : capped ? 'capped' : 'markup', survivors, answers: ranked, tests: this.searchTests, before: full, capped };
+  }
+
+  // A z-index that does nothing, because its element is neither positioned nor a flex or grid item.
+  idle() {
+    const { el, type } = this.symptom;
+    if (type !== 'covered') return false;
+    const s = this.live.win.getComputedStyle(el);
+    return s.position === 'static' && s.zIndex !== 'auto' && !/flex|grid/.test(this.live.win.getComputedStyle(el.parentElement).display);
   }
 
   async accuse(survivors) {
@@ -198,7 +208,7 @@ export class Search {
     const valid = (text) => text.replace(/\s*!important/g, '').split(';').every((x) => { const i = x.indexOf(':'); return CSS.supports(x.slice(0, i).trim(), x.slice(i + 1).trim()); });
     if (d) for (const text of swaps(d, type).filter(valid)) tries.push({ swap: { decl: d, text } });
     if (el) {
-      for (let e = el, up = 0; e && e !== this.live.doc.body && up < 5; e = e.parentElement, up++) for (const text of additions(type, !answer)) tries.push({ extra: `${selectorFor(e)} { ${text}; }` });
+      for (let e = el, up = 0; e && e !== this.live.doc.body && up < 5; e = e.parentElement, up++) for (const text of [...additions(type, !answer), ...(type === 'sticky' && up ? ['display: contents'] : [])]) tries.push({ extra: `${selectorFor(e)} { ${text}; }` });
     }
     // A tooltip that hangs over the edge keeps its shape if it is lined up with the edge instead.
     const { near } = this.symptom;
@@ -212,16 +222,21 @@ export class Search {
         const off = new Set(t.swap ? [d] : []);
         if (!(await this.fixes(off, t.swap, t.extra))) continue;
         const r = await this.judge(off, t.swap, t.extra);
-        if (r.fineAway || !answer?.fineAway) out.push({ ...t, ...r }); // never offer an edit that is worse than deleting the line
+        out.push({ ...t, ...r, worse: !r.fineAway && !!answer?.fineAway }); // worse than deleting the line
       }
     } catch (e) { if (e.message !== 'limit') throw e; }
     // Changing the guilty line beats adding a new one, and hiding the overflow comes last.
-    const kind = (r) => (r.swap ? 0 : /overflow-x/.test(r.extra) ? 2 : 1);
-    out.sort((a, b) => a.bent - b.bent || kind(a) - kind(b) || a.moved - b.moved || a.shift - b.shift);
+    // When something sticks out of its parent, making the parent bigger is no answer either.
+    const theirs = type === 'sticksOut' && d && !d.inline && !el.matches(d.selector.replace(/::?(before|after)\b/g, ''));
+    const kind = (r) => (r.swap ? (theirs ? 3 : 0) : /overflow-x|contents/.test(r.extra) ? 2 : 1);
+    out.sort((a, b) => a.worse - b.worse || a.bent - b.bent || kind(a) - kind(b) || a.moved - b.moved || a.shift - b.shift);
     this.live.apply(new Set());
     return out;
   }
 }
+
+// A see-through cover is still on top, so its colour is never the reason.
+const PAINT = /^(background|border|box-shadow|color|outline)/;
 
 // Between lines that move equally little, suspect the ones that cause this kind of trouble as a side effect.
 const USUAL = {
@@ -244,7 +259,7 @@ function swaps(d, type) {
   const out = [];
   if (type === 'scroll' || type === 'sticksOut') {
     if (d.prop === 'min-width') out.push(`min-width: min(${v}, 100%)`, `box-sizing: border-box; min-width: min(${v}, 100%)`);
-    if (/^(width|inline-size)$/.test(d.prop) && /\d/.test(v)) out.push(`max-width: ${v}`, `width: min(${v}, 100%)`, 'width: 100%');
+    if (/^(width|inline-size)$/.test(d.prop) && /\d/.test(v)) out.push(`box-sizing: border-box; ${d.prop}: ${v}`, `max-width: ${v}`, `width: min(${v}, 100%)`, 'width: 100%');
     if (/max-content/.test(v)) out.push(`${d.prop}: ${v.replace(/max-content/g, 'fit-content')}`);
     if (d.prop === 'white-space') out.push('white-space: normal');
     if (/^grid-template(-columns)?$/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/repeat\(\s*\d+\s*,\s*minmax\(\s*([\d.]+\w+)\s*,/g, 'repeat(auto-fit, minmax(min($1, 100%),')}`, `${d.prop}: ${v.replace(/(^|[\s,(])(\d*\.?\d+fr)/g, '$1minmax(0, $2)')}`, `${d.prop}: ${v.replace(/minmax\(\s*([\d.]+\w+)\s*,/g, 'minmax(min($1, 100%),')}`);
@@ -261,7 +276,7 @@ function additions(type, last) {
   // A scroll area only hides the problem, so it is offered only when there is no line to blame.
   if (type === 'scroll' || type === 'sticksOut') return ['overflow-wrap: anywhere', 'max-width: 100%', 'max-width: 100%; box-sizing: border-box', 'min-width: 0', 'flex-wrap: wrap', ...(last ? ['overflow-x: auto'] : [])];
   if (type === 'sticky') return ['top: 0', 'align-self: start'];
-  if (type === 'covered') return ['position: relative; z-index: 1', 'position: relative; z-index: 1000'];
+  if (type === 'covered') return ['position: relative', 'position: relative; z-index: 1', 'position: relative; z-index: 1000'];
   return [];
 }
 

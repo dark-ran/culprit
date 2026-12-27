@@ -41,7 +41,25 @@ Lines are switched off by overwriting them with spaces, so line numbers match yo
 
 ## Does it work?
 
-`npm run bench` takes nine free Bootstrap templates (about 5,000 declarations each), plants one bad line in a random rule, and checks whether Culprit names that exact line.
+Three tests: bugs people asked about, bugs on live sites, and bugs planted by a script.
+
+### On Stack Overflow questions
+
+`npm run bench:so` fetches the code from 18 well-known questions about `position: sticky`, `z-index` and overflowing boxes (9 to 535 votes, all with an accepted answer) and runs Culprit on it, exactly as it was posted.
+
+| Compared with the accepted answer | Questions |
+|---|---|
+| Same fix, or the same reason | 11 |
+| A different fix that also works | 5 |
+| Saw nothing wrong | 2 |
+
+For example, [z-index not working with fixed positioning](https://stackoverflow.com/questions/5218927) (535 votes): the element has a `z-index` but no `position`, so the number does nothing. [100% wide textarea](https://stackoverflow.com/questions/271067) (486 votes): `box-sizing: border-box`. [Child overflowing its flex parent](https://stackoverflow.com/questions/43809612) (113 votes): `min-width: 0`.
+
+The first run was worse. It blamed a background colour for the 535-vote question. Those mistakes were fixed in Culprit, so read this as "what it handles now", not as a blind test. Questions about other things, such as sticking to the left edge, were left out. Results are in [`bench/stackoverflow.json`](bench/stackoverflow.json).
+
+### On planted bugs
+
+`npm run bench` takes nine free Bootstrap templates (about 5,000 declarations each), plants one bad line, from a fixed list of 27, in a random rule, and checks whether Culprit names that exact line.
 
 | Symptom | Bugs planted | Named first | Somewhere in the list |
 |---|---|---|---|
@@ -53,7 +71,7 @@ Lines are switched off by overwriting them with spaces, so line numbers match yo
 
 On a desktop PC the typical search took about a second, and the slowest under two. In the four that weren't named first, another line fixed the page too, and moved no more than the planted one did. Every case is in [`bench/results.json`](bench/results.json).
 
-These bugs were planted, not collected in the wild. A planted line only counts when it visibly breaks the page. The fifth kind of trouble, an element sticking out of its parent, is not in the benchmark.
+A planted bug is easier than a real one, because there is always one line to find. A planted line only counts when it visibly breaks the page. The fifth kind of trouble, an element sticking out of its parent, is not in the benchmark.
 
 ### On real sites
 
@@ -77,7 +95,8 @@ The Node.js one is nasty to hunt by hand. Nothing you can see is too wide, and i
 
 ## What it can't do
 
-- It knows five kinds of broken: scrolls sideways, sticks out of its parent, covered, missing, doesn't stick. "It looks ugly" is not one of them.
+- It knows five kinds of broken: scrolls sideways, sticks out sideways from its parent, covered, missing, doesn't stick. "It looks ugly" is not one of them.
+- Line numbers are for the CSS the browser got. If yours is built from Sass or Tailwind, search your source for the selector it names.
 - It tests the page as it is right now. Bugs that need a hover, an open menu or a script have to be on screen when you click the bookmark.
 - Some sites block other tabs from talking to them, and some stylesheets can't be read by other sites. Culprit says so when that happens.
 
@@ -87,10 +106,11 @@ There is nothing to build and nothing to install to use it.
 
 ```sh
 npm start                 # http://127.0.0.1:4180
-npm test                  # the CSS reader
-npm install               # Playwright, only for the two below (they use your installed Chrome)
+npm test                  # the CSS reader and the shrinking step
+npm install               # Playwright, only for the ones below (they use your installed Chrome)
 npm run test:browser      # every flow, at six screen sizes
-npm run bench             # the table above
+npm run bench             # planted bugs
+npm run bench:so          # Stack Overflow questions
 ```
 
 | File | What it does |

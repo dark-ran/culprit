@@ -155,7 +155,7 @@ export const SYMPTOMS = {
     title: (el) => `${describe(el)} sticks out of its parent`,
     measure(doc, el) {
       const p = el.parentElement.getBoundingClientRect(), r = el.getBoundingClientRect();
-      const amount = Math.max(r.right - p.right, p.left - r.left, 0);
+      const amount = Math.max(reach(el) - p.right, p.left - r.left, 0);
       return { broken: amount > 1, amount };
     },
     says: (m, _, el) => `It reaches ${Math.round(m.amount)}px past ${describe(el.parentElement)}.`,
@@ -201,7 +201,7 @@ export function detect(doc) {
       if (!st.stuck && el.parentElement.offsetHeight - el.offsetHeight > 72) out.push({ type: 'sticky', el });
     }
     // Skip links and other screen-reader text are cut to nothing with clip, on purpose.
-    if (+s.zIndex > 0 && s.position !== 'static' && s.clip === 'auto' && s.clipPath !== 'inset(50%)' && isVisible(el) && el.textContent.trim()) {
+    if (+s.zIndex > 0 && s.clip === 'auto' && s.clipPath !== 'inset(50%)' && isVisible(el) && el.textContent.trim()) {
       const m = SYMPTOMS.covered.measure(doc, el);
       if (m.broken && zOf(m.cover) < +s.zIndex && !out.some((o) => o.type === 'covered' && o.el.contains(el))) out.push({ type: 'covered', el });
     }

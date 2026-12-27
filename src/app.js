@@ -235,8 +235,8 @@ function verdictFound(fresh = false) {
     proof,
     h('p', { textContent: reason + hidden }),
     !answer.fineAway && h('p', { className: 'soft', textContent: `At ${result.search.awayWidth}px the page is still broken without ${set.length > 1 ? 'these lines' : 'this line'}. Look there next.` }),
-    best && h('details', { open: true }, h('summary', { textContent: 'A gentler fix than deleting it' }), h('div', { className: 'fix' }, diff(best, set[0]), copyButton('Copy fix', () => best.swap ? `${set[0].selector} {\n  ${best.swap.text};\n}` : best.extra)),
-      h('p', { className: 'soft', textContent: `Tested at ${width}px${best.fineAway ? ` and ${result.search.awayWidth}px` : ''}: the problem is gone and ${best.moved ? plural(best.moved, 'other element') + ' moved' : 'nothing else moved'}.${best.bent ? ' A ::before or ::after changes shape, so look at it once.' : ''}` })),
+    best && h('details', { open: true }, h('summary', { textContent: 'A gentler fix than deleting it' }), h('div', { className: 'fix' }, diff(best, set[0]), copyButton('Copy fix', () => best.swap ? `/* ${set[0].selector}, line ${set[0].line} of ${live.sheets[set[0].sheet].name}. Replaces ${line(set[0])} */\n${best.swap.text};` : best.extra)),
+      h('p', { className: 'soft', textContent: `Tested at ${width}px${best.fineAway ? ` and ${result.search.awayWidth}px` : ''}: the problem is gone and ${best.moved ? plural(best.moved, 'other element') + ' moved' : 'nothing else moved'}.${best.bent ? ' A ::before or ::after changes shape, so look at it once.' : ''}${best.worse ? ` At ${result.search.awayWidth}px it is not enough.` : ''}${/:nth-child/.test(best.extra) ? ' It counts elements to find this one, so give it a class of its own if the order can change.' : ''}` })),
     h('div', { className: 'actions' }, reproButton(set), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(off, best) })),
     also.length > 0 && h('details', {}, h('summary', { textContent: `${plural(also.length, 'other way')} to fix it` }), pick === 0 && h('p', { className: 'soft', textContent: 'Culprit names the one that disturbs the rest of the page least.' }), h('ul', { className: 'others' }, also.map((a) => h('li', {}, h('button', { className: 'link', type: 'button', onclick: () => { result.pick = answers.indexOf(a); verdictFound(); } }, h('code', { textContent: a.set.map((d) => `${short(d.selector)} { ${line(d)} }`).join('  +  ') })), h('span', { className: 'soft', textContent: a.moved ? `moves ${plural(a.moved, 'other element')}` : 'moves nothing else' }))))),
     h('p', { className: 'soft', textContent: `Tested ${plural(tests, 'version')} of this page${result.capped ? '. The search ran out of time, so there may be better answers' : ''}.` }),
@@ -251,12 +251,16 @@ function verdictMarkup() {
   live.apply(new Set(), best?.swap, best?.extra);
   settleView(!best);
   mark(new Set());
+  const name = describe(symptom.el);
+  const room = symptom.type === 'sticky' && `${name} can only travel inside ${describe(symptom.el.parentElement)}, and there is no room left in it.`;
   show(
-    h('h2', { textContent: 'No line is to blame' }),
-    h('p', { textContent: `${result.survivors ? 'No single line, pair or triple of lines fixes this.' : 'The page is broken even with every line switched off.'} The content itself is the problem${best ? ', and one line is missing that would handle it:' : '.'}` }),
+    h('h2', { textContent: result.idle ? 'A line is missing' : result.survivors ? 'No single line is to blame' : 'No line is to blame' }),
+    h('p', { textContent: result.idle ? `${name} asks for z-index ${live.win.getComputedStyle(symptom.el).zIndex}, but z-index only works on positioned elements, and this one isn’t. With this line it is:`
+      : room ? `${room}${best ? ' This line gets it out:' : ' Put it next to the content it should stay with, not in a box of its own.'}`
+      : `${result.survivors ? 'Switching off lines one by one, and in the likely pairs, didn’t fix it.' : 'The page is broken even with every line switched off.'} The content itself is the problem${best ? ', and one line is missing that would handle it:' : '.'}` }),
     best ? [h('div', { className: 'lines' }, diff(best)), h('p', { className: 'proof ok', textContent: `${tell(best.after, false)} ${best.moved ? plural(best.moved, 'other element') + ' moved.' : 'Nothing else moved.'}` }),
       h('div', { className: 'actions' }, copyButton('Copy fix', () => best.extra), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(new Set(), best) }))]
-      : h('p', { textContent: 'None of the usual additions fixed it either. Check the size of images, long words and fixed-size elements in the HTML.' }),
+      : !room && h('p', { textContent: 'None of the usual additions fixed it either. Check the size of images, long words and fixed-size elements in the HTML.' }),
     h('p', { className: 'soft', textContent: `Tested ${plural(result.tests, 'version')} of this page.` }),
   );
 }
@@ -417,7 +421,7 @@ function drawHit() {
 function drawBox(target) {
   drawHit();
   const el = target?.nodeType === 1 ? target : symptom?.el || symptom?.near;
-  if (!el || busy || !live) { box.hidden = true; return; }
+  if (!el || busy || !live || (!target && symptom?.type === 'scroll' && !$('hit').hidden)) { box.hidden = true; return; } // one outline is enough: the guilty box
   const r = el.getBoundingClientRect();
   box.hidden = !(r.width && r.height);
   const right = Math.min(r.right, width);
