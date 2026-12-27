@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseCss, blank } from '../src/css.js';
+
+const list = (css) => parseCss(css).map((d) => `${d.selector}|${d.prop}|${d.value}${d.important ? '!' : ''}`);
+
+test('plain rules, missing last semicolon, important', () => {
+  assert.deepEqual(list('a{color:red;width:1px}\nb { margin : 0 auto !important ; }'), ['a|color|red', 'a|width|1px', 'b|margin|0 auto!']);
+});
+test('semicolons and braces inside strings, urls and comments do not split', () => {
+  assert.deepEqual(list(`a{content:"};{";background:url(data:image/png;base64,AA==);/* x:y; } */color:red}`),
+    ['a|content|"};{"', 'a|background|url(data:image/png;base64,AA==)', 'a|color|red']);
+});
+test('media and supports are entered, keyframes and font-face are not', () => {
+  const d = parseCss('@charset "utf-8";@media (max-width:9px){@supports (display:grid){a{width:1px}}}@keyframes k{from{left:0}to{left:1px}}@font-face{font-family:x;src:url(x)}b{top:0}');
+  assert.deepEqual(d.map((x) => x.prop), ['width', 'top']);
+  assert.deepEqual(d[0].at, ['@media (max-width:9px)', '@supports (display:grid)']);
+});
+test('nesting', () => {
+  assert.deepEqual(list('.a{color:red;&:hover{color:blue}.b,.c{top:0}> p{left:0}@media print{right:0}}'),
+    ['.a|color|red', '.a:hover|color|blue', '.a .b, .a .c|top|0', '.a > p|left|0', '.a|right|0']);
+});
+test('custom properties, including empty and braced values', () => {
+  assert.deepEqual(list('a{--x:{a:b;c:d};--y: ;--Z:1px;width:var(--Z)}').map((s) => s.split('|')[1]), ['--x', '--y', '--Z', 'width']);
+});
+test('broken input neither hangs nor throws, and later rules survive a stray brace', () => {
+  for (const s of ['a{', 'a{b', '}', 'a{x:"', '/*', 'a{x:url(', '@media{', 'a{b:c}}d{e:f}']) assert.ok(Array.isArray(parseCss(s)), s);
+  assert.deepEqual(list('a{b:c}}d{e:f}'), ['a|b|c', 'd|e|f']);
+});
+test('blanking keeps length, lines and every other declaration', () => {
+  const css = 'a{\n  color:red;\n  width:\n 1px;\n  top:0\n}';
+  const d = parseCss(css);
+  const out = blank(css, [d[1]]);
+  assert.equal(out.length, css.length);
+  assert.equal(out.split('\n').length, css.split('\n').length);
+  assert.deepEqual(parseCss(out).map((x) => [x.prop, x.line]), [['color', 2], ['top', 5]]);
+  assert.deepEqual(d.map((x) => x.line), [2, 3, 5]);
+});

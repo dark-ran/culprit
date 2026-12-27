@@ -1,0 +1,263 @@
+// The search. Every answer comes from rendering the page and measuring it, never from guessing at the CSS.
+//
+//  1. Shrink: switch off ever larger groups of declarations while the page stays broken (delta debugging, Zeller & Hildebrandt 2002).
+//     What survives is a minimal set that still breaks the page in the same way.
+//  2. Accuse: put the whole stylesheet back and switch off one line at a time, survivors first, then every line that touches this
+//     part of the page. A line is guilty if that alone fixes the page. (CSS lines can cancel each other out, so step 1 alone can miss one.)
+//  3. If no single line is enough, the page is broken twice: switch one survivor off, shrink again, and look for pairs and triples.
+//  4. Judge: rank the guilty by how much of the rest of the page moves without them, on a phone and on a desktop.
+import { SYMPTOMS, isVisible } from './symptoms.js';
+import { selectorFor } from './page.js';
+
+const LIMIT = 6000; // tests
+const PATIENCE = 6000; // milliseconds spent looking, not counting the time taken to show progress
+
+export class Search {
+  constructor(live, symptom, onTest = null) {
+    this.live = live;
+    this.symptom = symptom;
+    this.onTest = onTest;
+    this.tests = 0;
+    this.spent = 0;
+  }
+
+  async test(off, swap, extra) {
+    if (++this.tests > LIMIT || this.spent > PATIENCE) throw new Error('limit');
+    const t = performance.now();
+    this.live.apply(off, swap, extra);
+    const m = SYMPTOMS[this.symptom.type].measure(this.live.doc, this.symptom.el);
+    this.spent += performance.now() - t;
+    if (this.onTest) await this.onTest({ off, broken: m.broken, tests: this.tests, swap });
+    return m;
+  }
+
+  // Fixed means: the symptom is gone and the element it was about can still be seen, if it could be before.
+  async fixes(off, swap, extra) {
+    const m = await this.test(off, swap, extra);
+    if (m.broken) return false;
+    // Something else may still be too wide, but this change has to have made the page narrower.
+    if (this.symptom.type === 'scroll' && m.amount > 1 && m.amount > this.before.amount - 1) return false;
+    const { el, type } = this.symptom;
+    return !el || type === 'missing' || !this.seen || isVisible(el);
+  }
+
+  // A minimal set of declarations that keeps the page broken when everything else is off, or null if the page is broken without any CSS.
+  async shrink(off = new Set()) {
+    const all = this.live.decls.filter((d) => !off.has(d));
+    const only = async (keep) => {
+      const k = new Set(keep);
+      const m = await this.test(new Set(this.live.decls.filter((d) => !k.has(d))));
+      return m.broken && this.same(m);
+    };
+    if (await only([])) return null;
+    // Rules that touch the element, its ancestors or its neighbours are the likely ones. One test tells if they are enough.
+    let keep = all;
+    const near = all.filter((d) => this.touches(d));
+    if (near.length < all.length * 0.8 && (await only(near))) keep = near;
+    const rules = Map.groupBy(keep, (d) => `${d.sheet}:${d.inline ? 'i' : d.rule}`);
+    keep = (await ddmin([...rules.values()], (groups) => only(groups.flat()))).flat();
+    return ddmin(keep, only);
+  }
+
+  // The same failure, not merely another one: hidden behind the same thing.
+  same(m) { return this.symptom.type !== 'covered' || m.cover === this.before.cover; }
+
+  touches(d) {
+    const { el } = this.symptom;
+    if (!el) return true;
+    this.near ??= nearby(el);
+    if (d.inline) return this.near.has(d.inline);
+    this.match ??= new Map();
+    if (!this.match.has(d.selector)) {
+      let hit = false;
+      try { hit = [...this.live.doc.querySelectorAll(d.selector.replace(/::?(before|after|hover|focus|focus-within|focus-visible|active)\b/g, ''))].some((e) => this.near.has(e)); } catch { hit = true; }
+      this.match.set(d.selector, hit);
+    }
+    return this.match.get(d.selector);
+  }
+
+  async run() {
+    const full = await this.test(new Set());
+    if (!full.broken) return { status: 'fine', tests: this.tests };
+    this.before = full;
+    this.seen = !!this.symptom.el && isVisible(this.symptom.el);
+    this.boxes = this.live.boxes();
+    let survivors, answers = [], capped = false;
+    try {
+      survivors = await this.shrink();
+      const first = new Set(survivors);
+      for (const d of [...first, ...this.live.decls.filter((x) => !first.has(x) && this.touches(x))]) {
+        if (await this.fixes(new Set([d]))) answers.push([d]);
+      }
+      if (!answers.length && survivors) answers = await this.accuse(survivors);
+    } catch (e) {
+      if (e.message !== 'limit') throw e;
+      capped = true;
+    }
+    this.searchTests = this.tests;
+    this.ms = this.spent;
+    this.tests = this.spent = 0; // judging what was found gets its own allowance
+    const ranked = [];
+    for (const set of answers.slice(0, 40)) ranked.push({ set, ...(await this.judge(new Set(set))) });
+    ranked.sort((a, b) => a.set.length - b.set.length || a.moved - b.moved || usual(this.symptom.type, a.set[0]) - usual(this.symptom.type, b.set[0]) || a.shift - b.shift);
+    this.live.apply(new Set());
+    return { status: ranked.length ? 'found' : 'markup', survivors, answers: ranked, tests: this.searchTests, before: full, capped };
+  }
+
+  async accuse(survivors) {
+    const found = [];
+    let level = survivors.map((d) => [d]);
+    for (let size = 2; size <= 3; size++) {
+      const next = [], seen = new Set();
+      for (const set of level) {
+        const again = await this.shrink(new Set(set));
+        for (const d of again || []) {
+          const both = [...set, d];
+          const key = both.map((x) => this.live.decls.indexOf(x)).sort((a, b) => a - b).join();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (await this.fixes(new Set(both))) found.push(both); else next.push(both);
+        }
+      }
+      if (found.length) return found;
+      level = next;
+    }
+    return found;
+  }
+
+  // How much else moves when this change is made, here and at the other screen size. The guilty line should move little.
+  async judge(off, swap, extra) {
+    const after = await this.test(off, swap, extra);
+    const here = this.compare(this.boxes, this.live.boxes());
+    const away = this.live.at(this.awayWidth, () => {
+      const now = this.live.boxes();
+      this.live.apply(new Set());
+      return this.compare(this.live.boxes(), now);
+    });
+    return { after, moved: here.moved + away.moved, movedHere: here.moved, movedAway: away.moved, shift: here.shift + away.shift };
+  }
+
+  get awayWidth() { return this.live.frameWidth >= 800 ? 390 : 1280; }
+
+  compare(before, now) {
+    const { el } = this.symptom;
+    const all = this.live.doc.body.getElementsByTagName('*');
+    let moved = 0, shift = 0;
+    now.forEach((b, i) => {
+      const a = before[i];
+      const d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]);
+      if (d <= 1.5) return;
+      shift += d;
+      if (!el || !(el === all[i] || el.contains(all[i]) || all[i].contains(el))) moved++;
+    });
+    return { moved, shift };
+  }
+
+  // The smallest set of declarations around the guilty ones that shows the bug: broken with them, fine without them.
+  async repro(guilty) {
+    this.tests = this.spent = 0;
+    const g = new Set(guilty);
+    const all = this.live.decls;
+    const shows = async (keep) => {
+      const k = new Set([...keep, ...g]);
+      const m = await this.test(new Set(all.filter((d) => !k.has(d))));
+      return m.broken && this.same(m) && this.fixes(new Set(all.filter((d) => !k.has(d) || g.has(d))));
+    };
+    const rest = all.filter((d) => !g.has(d));
+    let keep;
+    if (await shows([])) keep = [];
+    else {
+      const near = rest.filter((d) => this.touches(d));
+      keep = (await shows(near)) ? near : rest;
+      const rules = Map.groupBy(keep, (d) => `${d.sheet}:${d.inline ? 'i' : d.rule}`);
+      keep = await ddmin((await ddmin([...rules.values()], (x) => shows(x.flat()))).flat(), shows);
+    }
+    this.live.apply(new Set());
+    const k = new Set([...keep, ...g]);
+    return all.filter((d) => k.has(d));
+  }
+
+  // Gentler edits than deleting the line, each one rendered and measured before it is offered.
+  async repairs(answer) {
+    const out = [];
+    const { type, el } = this.symptom;
+    const d = answer?.set.length === 1 ? answer.set[0] : null;
+    const tries = [];
+    if (d) for (const text of swaps(d, type)) tries.push({ swap: { decl: d, text } });
+    if (el) {
+      for (let e = el, up = 0; e && e !== this.live.doc.body && up < 5; e = e.parentElement, up++) for (const text of additions(type, !answer)) tries.push({ extra: `${selectorFor(e)} { ${text}; }` });
+    }
+    this.tests = this.spent = 0;
+    for (const t of tries) {
+      const off = new Set(t.swap ? [d] : []);
+      if (!(await this.fixes(off, t.swap, t.extra))) continue;
+      out.push({ ...t, ...(await this.judge(off, t.swap, t.extra)) });
+    }
+    // Changing the guilty line beats adding a new one, and hiding the overflow comes last.
+    const kind = (r) => (r.swap ? 0 : /overflow-x/.test(r.extra) ? 2 : 1);
+    out.sort((a, b) => kind(a) - kind(b) || a.moved - b.moved || a.shift - b.shift);
+    this.live.apply(new Set());
+    return out;
+  }
+}
+
+// Between lines that move equally little, suspect the ones that cause this kind of trouble as a side effect.
+const USUAL = {
+  scroll: /^(min-width|width|inline-size|white-space|flex|flex-shrink|flex-basis|flex-wrap|left|right|transform|translate|(margin|padding)(-left|-right|-inline.*)?|grid-template.*|grid-auto.*|gap|column-gap|position|letter-spacing)$/,
+  covered: /^(transform|translate|scale|rotate|filter|backdrop-filter|perspective|will-change|contain|isolation|opacity|mix-blend-mode|clip-path|mask|z-index)$/,
+};
+USUAL.sticksOut = USUAL.scroll;
+const usual = (type, d) => (!USUAL[type] || USUAL[type].test(d.prop) ? 0 : 1);
+
+function nearby(el) {
+  const s = new Set([el]);
+  for (let p = el.parentElement; p; p = p.parentElement) { s.add(p); for (const c of p.children) s.add(c); }
+  for (const c of el.getElementsByTagName('*')) s.add(c);
+  return s;
+}
+
+function swaps(d, type) {
+  const v = d.value;
+  const imp = d.important ? ' !important' : '';
+  const out = [];
+  if (type === 'scroll' || type === 'sticksOut') {
+    if (d.prop === 'min-width') out.push(`min-width: min(${v}, 100%)`, `box-sizing: border-box; min-width: min(${v}, 100%)`);
+    if (d.prop === 'width' || d.prop === 'inline-size') out.push(`max-width: ${v}`, `width: min(${v}, 100%)`, 'width: 100%');
+    if (d.prop === 'white-space') out.push('white-space: normal');
+    if (/^grid-template(-columns)?$/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/(^|[\s,(])(\d*\.?\d+fr)/g, '$1minmax(0, $2)')}`, `${d.prop}: ${v.replace(/minmax\(\s*([\d.]+\w+)\s*,/g, 'minmax(min($1, 100%),')}`);
+    if (d.prop === 'flex-shrink' || d.prop === 'flex') out.push('flex: 0 1 auto');
+    if (d.prop === 'flex-wrap') out.push('flex-wrap: wrap');
+    if (d.prop === 'display' && v === 'flex') out.push('display: flex; flex-wrap: wrap');
+  }
+  if (type === 'sticky' && /^overflow/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/hidden|auto|scroll/g, 'clip')}`);
+  if (type === 'covered' && d.prop === 'z-index') out.push('z-index: auto');
+  return [...new Set(out)].filter((t) => t !== `${d.prop}: ${v}`).map((t) => t + imp);
+}
+
+function additions(type, last) {
+  // A scroll area only hides the problem, so it is offered only when there is no line to blame.
+  if (type === 'scroll' || type === 'sticksOut') return ['overflow-wrap: anywhere', 'max-width: 100%', 'min-width: 0', 'flex-wrap: wrap', ...(last ? ['overflow-x: auto'] : [])];
+  if (type === 'sticky') return ['top: 0', 'align-self: start'];
+  if (type === 'covered') return ['position: relative; z-index: 1', 'position: relative; z-index: 1000'];
+  return [];
+}
+
+// Smallest sublist for which `bad` still holds, such that no single item can be dropped.
+export async function ddmin(items, bad) {
+  let n = 2;
+  while (items.length > 1) {
+    const size = Math.ceil(items.length / n);
+    const parts = [];
+    for (let i = 0; i < items.length; i += size) parts.push(items.slice(i, i + size));
+    let next = null;
+    if (n === 2) for (const p of parts) if (await bad(p)) { next = p; n = 2; break; }
+    if (!next) for (let i = 0; i < parts.length; i++) {
+      const rest = parts.flatMap((p, j) => (j === i ? [] : p));
+      if (rest.length && (await bad(rest))) { next = rest; n = Math.max(n - 1, 2); break; }
+    }
+    if (next) { items = next; continue; }
+    if (n >= items.length) break;
+    n = Math.min(items.length, n * 2);
+  }
+  return items;
+}

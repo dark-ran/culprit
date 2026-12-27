@@ -1,0 +1,203 @@
+// What "broken" means. Each symptom is a yes/no question about the rendered page, answered by measuring it.
+import { describe, bring } from './page.js';
+
+const opacityOf = (el) => { let o = 1; for (let e = el; e; e = e.parentElement) o *= +e.ownerDocument.defaultView.getComputedStyle(e).opacity; return o; };
+const css = (el) => el.ownerDocument.defaultView.getComputedStyle(el);
+
+// The union of the element's own box and the text inside it (floats can leave the box itself with no height).
+function visualRect(el) {
+  const r = el.getBoundingClientRect();
+  if (r.width > 0.5 && r.height > 0.5) return r;
+  if (!el.textContent.trim()) return r;
+  const range = el.ownerDocument.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect();
+}
+
+// The part of the element that its clipping ancestors leave visible.
+function clippedRect(el) {
+  const r = visualRect(el);
+  let box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  let fixed = css(el).position === 'fixed', abs = css(el).position === 'absolute';
+  for (let p = el.parentElement; p && p !== el.ownerDocument.body && !fixed; p = p.parentElement) {
+    const s = css(p);
+    if (abs && s.position === 'static' && s.transform === 'none') continue;
+    abs = s.position === 'absolute';
+    fixed = s.position === 'fixed';
+    if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+    const q = p.getBoundingClientRect();
+    if (s.overflowX !== 'visible' && s.overflowX !== 'auto' && s.overflowX !== 'scroll') { box.left = Math.max(box.left, q.left); box.right = Math.min(box.right, q.right); }
+    if (s.overflowY !== 'visible' && s.overflowY !== 'auto' && s.overflowY !== 'scroll') { box.top = Math.max(box.top, q.top); box.bottom = Math.min(box.bottom, q.bottom); }
+  }
+  return box;
+}
+
+export function isVisible(el) {
+  const s = css(el);
+  if (s.visibility !== 'visible' || s.display === 'none') return false;
+  const b = clippedRect(el);
+  if (b.right - b.left < 1 || b.bottom - b.top < 1) return false;
+  const root = el.ownerDocument.scrollingElement, w = el.ownerDocument.defaultView;
+  if (b.right <= 0 || b.bottom + w.scrollY <= 0 || b.left >= root.clientWidth && root.scrollWidth <= root.clientWidth + 1) return false;
+  return opacityOf(el) > 0.05;
+}
+
+// How far right the element goes, counting text that runs out of its own box.
+function reach(el) {
+  const right = el.getBoundingClientRect().right;
+  if (el.scrollWidth <= el.clientWidth + 1 || css(el).overflowX !== 'visible') return right;
+  const range = el.ownerDocument.createRange();
+  let far = right;
+  for (const n of el.childNodes) if (n.nodeType === 3 && n.data.trim()) { range.selectNode(n); far = Math.max(far, range.getBoundingClientRect().right); }
+  return far;
+}
+
+export function pageOverflow(doc) {
+  const root = doc.documentElement;
+  const w = doc.defaultView;
+  const hides = (e) => /hidden|clip/.test(w.getComputedStyle(e).overflowX);
+  if (hides(root) || (w.getComputedStyle(root).overflowX === 'visible' && hides(doc.body))) return 0;
+  return Math.max(0, root.scrollWidth - root.clientWidth);
+}
+
+// The innermost elements that reach furthest past the right edge without being clipped on the way.
+export function overflowing(doc) {
+  const edge = doc.documentElement.clientWidth + 1;
+  const found = [];
+  for (const el of doc.body.getElementsByTagName('*')) {
+    const r = el.getBoundingClientRect(), right = reach(el);
+    if (right <= edge || !r.width || !r.height || css(el).visibility !== 'visible') continue;
+    let clipped = false; // fixed boxes never make the page scroll, and neither does anything inside them
+    for (let p = el; p && p !== doc.body && !clipped; p = p.parentElement) {
+      const c = css(p);
+      clipped = c.position === 'fixed' || (p !== el && c.overflowX !== 'visible' && p.getBoundingClientRect().right <= edge);
+    }
+    if (!clipped) found.push({ el, right });
+  }
+  const far = Math.max(0, ...found.map((f) => f.right));
+  // Outermost element that reaches the far edge: its children only follow it.
+  return found.filter((f) => f.right > far - 1).map((f) => f.el).filter((el, _, all) => !all.some((o) => o !== el && o.contains(el)));
+}
+
+function topAt(el) {
+  const doc = el.ownerDocument, w = doc.defaultView;
+  let b = clippedRect(el);
+  if (b.top < 0 || b.bottom > w.innerHeight || b.left < 0 || b.right > w.innerWidth) { bring(el); b = clippedRect(el); }
+  const x0 = Math.max(b.left, 0), x1 = Math.min(b.right, doc.documentElement.clientWidth), y0 = Math.max(b.top, 0), y1 = Math.min(b.bottom, w.innerHeight);
+  if (x1 - x0 < 1 || y1 - y0 < 1) return null;
+  let hidden = 0, total = 0;
+  const by = new Map();
+  for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) for (const fy of [0.15, 0.5, 0.85]) {
+    const top = doc.elementFromPoint(x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy);
+    total++;
+    if (top && top !== el && !el.contains(top)) { hidden++; by.set(top, (by.get(top) || 0) + 1); }
+  }
+  const [cover] = [...by].sort((a, b) => b[1] - a[1])[0] || [null];
+  return { part: hidden / total, cover };
+}
+
+export function stickyState(el) {
+  const doc = el.ownerDocument, w = doc.defaultView;
+  if (css(el).position !== 'sticky') return { stuck: false, notSticky: true };
+  w.scrollTo(0, 0);
+  const offset = parseFloat(css(el).top);
+  const start = el.getBoundingClientRect().top;
+  const room = doc.scrollingElement.scrollHeight - w.innerHeight;
+  const goal = Math.min(room, start + 160);
+  if (Number.isNaN(offset)) return { stuck: false, noOffset: true, drift: 160 };
+  if (goal <= start - offset + 4) return { stuck: true, unknown: true }; // the page is too short to tell
+  w.scrollTo(0, goal);
+  const now = el.getBoundingClientRect().top;
+  w.scrollTo(0, 0);
+  return { stuck: Math.abs(now - offset) <= 2, drift: offset - now };
+}
+
+export const SYMPTOMS = {
+  scroll: {
+    title: () => 'The page scrolls sideways',
+    measure(doc, el) {
+      const over = pageOverflow(doc);
+      const past = el ? reach(el) - doc.documentElement.clientWidth : over;
+      return { broken: over > 1 && past > 1, amount: over };
+    },
+    says: (m, doc) => `The page is ${Math.round(doc.documentElement.clientWidth + m.amount)}px wide in a ${doc.documentElement.clientWidth}px window.`,
+  },
+  sticksOut: {
+    title: (el) => `${describe(el)} sticks out of its parent`,
+    measure(doc, el) {
+      const p = el.parentElement.getBoundingClientRect(), r = el.getBoundingClientRect();
+      const amount = Math.max(r.right - p.right, p.left - r.left, 0);
+      return { broken: amount > 1, amount };
+    },
+    says: (m, _, el) => `It reaches ${Math.round(m.amount)}px past ${describe(el.parentElement)}.`,
+  },
+  covered: {
+    title: (el) => `${describe(el)} is hidden behind something`,
+    measure(doc, el) {
+      const t = topAt(el);
+      return { broken: !!t && t.part > 0.25, amount: t ? t.part : 0, cover: t?.cover };
+    },
+    says: (m) => `${Math.round(m.amount * 100)}% of it is under ${describe(m.cover)}.`,
+  },
+  missing: {
+    title: (el) => `${describe(el)} doesn’t show up`,
+    measure: (doc, el) => ({ broken: !isVisible(el), amount: 1 }),
+    says: () => 'It is in the HTML, but nothing of it is painted.',
+  },
+  sticky: {
+    title: (el) => `${describe(el)} is sticky but doesn’t stick`,
+    measure(doc, el) {
+      const s = stickyState(el);
+      return { broken: !s.stuck || !!s.unknown, amount: s.drift || 0, ...s };
+    },
+    says: (m) => (m.noOffset ? 'It has no top value, so it has nowhere to stick.' : 'Scroll down and it leaves with the rest of the page.'),
+  },
+};
+
+// The highest z-index an element or anything around it asks for. Being under something that asks for more is no accident.
+const zOf = (el) => { let z = 0; for (let e = el; e; e = e.parentElement) z = Math.max(z, +css(e).zIndex || 0); return z; };
+
+// Everything that is measurably wrong without anyone pointing at it.
+export function detect(doc) {
+  const out = [];
+  if (pageOverflow(doc) > 1) {
+    const [el] = overflowing(doc).sort((a, b) => a.childElementCount - b.childElementCount); // on a tie, the simplest one
+    out.push({ type: 'scroll', el: el || null });
+  }
+  for (const el of doc.body.getElementsByTagName('*')) {
+    const s = css(el);
+    if (s.position === 'sticky' && s.display !== 'none' && s.top !== 'auto' && !insideScroller(el)) {
+      const st = stickyState(el);
+      if (!st.stuck) out.push({ type: 'sticky', el });
+    }
+    if (+s.zIndex > 0 && s.position !== 'static' && isVisible(el) && el.textContent.trim()) {
+      const m = SYMPTOMS.covered.measure(doc, el);
+      if (m.broken && zOf(m.cover) < +s.zIndex && !out.some((o) => o.type === 'covered' && o.el.contains(el))) out.push({ type: 'covered', el });
+    }
+  }
+  doc.defaultView.scrollTo(0, 0);
+  return out;
+}
+
+// A sticky element inside a real scroll area (one that has something to scroll) sticks to that area, which is fine.
+function insideScroller(el) {
+  for (let p = el.parentElement; p && p !== el.ownerDocument.body; p = p.parentElement) {
+    if (/auto|scroll/.test(css(p).overflowY) && p.scrollHeight > p.clientHeight + 4) return true;
+  }
+  return false;
+}
+
+// What is true about one element the user clicked.
+export function complaints(el) {
+  const doc = el.ownerDocument;
+  const list = [];
+  for (const type of ['sticky', 'covered', 'sticksOut', 'missing']) {
+    if (type === 'sticky' && css(el).position !== 'sticky') continue;
+    if (type === 'sticksOut' && (!el.parentElement || el === doc.body)) continue;
+    if (type !== 'missing' && !isVisible(el)) continue;
+    const m = SYMPTOMS[type].measure(doc, el);
+    if (m.broken) list.push({ type, el, m });
+  }
+  doc.defaultView.scrollTo(0, 0);
+  return list;
+}

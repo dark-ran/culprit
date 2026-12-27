@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Culprit: find the CSS line that broke your page</title>
+<meta name="description" content="Culprit switches your CSS off line by line in a real browser until it finds the one that broke the layout. Nothing to install, nothing uploaded.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https: http:; img-src * data: blob:; font-src * data:; connect-src *; frame-src 'self' about:; object-src 'none'; base-uri *">
+<meta property="og:title" content="Culprit">
+<meta property="og:description" content="Finds the CSS line that broke your page, by switching lines off until it’s fixed.">
+<meta property="og:image" content="https://dark-ran.github.io/culprit/docs/found.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <h1><span class="mark">Culprit</span></h1>
+  <p class="top__line">Finds the CSS line that broke your page, by switching lines off until it’s fixed.</p>
+  <a class="top__link" href="https://github.com/dark-ran/culprit">Source</a>
+</header>
+
+<nav class="pick" aria-label="Broken pages to try">
+  <span class="pick__label" id="try">Try a broken page</span>
+  <div class="pick__list" id="samples"></div>
+  <button class="button" id="open-own" type="button">Use your own page</button>
+</nav>
+
+<main class="desk">
+  <section class="view" aria-label="The page">
+    <div class="view__bar">
+      <div class="widths" id="widths" role="group" aria-label="Screen width">
+        <button type="button" data-w="390">Phone</button><button type="button" data-w="768">Tablet</button><button type="button" data-w="1280">Desktop</button>
+      </div>
+      <button class="link" id="point" type="button" aria-pressed="false">Point at it</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="stage__fit" id="fit">
+        <iframe id="frame" title="The page being tested" sandbox="allow-same-origin" tabindex="-1"></iframe>
+        <div class="glass" id="glass"><div class="box" id="box" hidden><span id="box-name"></span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case" aria-label="What Culprit found">
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+    <div class="source">
+      <div class="source__bar"><span id="source-name">style.css</span><span id="source-count"></span></div>
+      <div class="source__body">
+        <div class="code" id="code" tabindex="0" role="region" aria-label="Stylesheet"></div>
+        <canvas class="map" id="map" width="28" aria-hidden="true"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Tests run in your browser. Pasted code is never uploaded and its scripts never run. <a href="https://github.com/dark-ran/culprit#how-it-works">How it works</a></p>
+</footer>
+
+<dialog id="own" aria-labelledby="own-title">
+  <form method="dialog" class="own">
+    <div class="own__head"><h2 id="own-title">Use your own page</h2><button class="link" value="close">Close</button></div>
+    <div class="own__grab">
+      <p><strong>From any live site.</strong> Drag this button to your bookmarks bar, open the broken page, and click it there. Culprit opens with a copy of the page as it looks right then.</p>
+      <a class="button button--solid" id="bookmark" draggable="true">Find the culprit</a>
+    </div>
+    <p class="own__or"><strong>Or paste it.</strong> You can also drop .html and .css files anywhere on this page.</p>
+    <div class="own__fields">
+      <label>HTML<textarea id="own-html" spellcheck="false" placeholder="&lt;div class=&quot;card&quot;&gt;…"></textarea></label>
+      <label>CSS<textarea id="own-css" spellcheck="false" placeholder=".card { … }"></textarea></label>
+    </div>
+    <p class="own__error" id="own-error" role="alert"></p>
+    <button class="button button--solid" id="own-go" type="button">Load page</button>
+  </form>
+</dialog>
+
+<iframe id="spare" class="spare" title="Hidden test page" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+import { readPage, loadLinks, LivePage, describe, bring } from './page.js';
+import { SYMPTOMS, detect, complaints } from './symptoms.js';
+import { Search } from './engine.js';
+import { minimalPage } from './repro.js';
+import { why } from './why.js';
+import { bookmarklet } from './grab.js';
+import { SAMPLES } from '../samples/samples.js';
+
+const $ = (id) => document.getElementById(id);
+const frame = $('frame'), stage = $('stage'), fit = $('fit'), glass = $('glass'), box = $('box'), verdict = $('verdict'), code = $('code'), map = $('map');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+let live = null, page = null, width = 390, height = 700, scale = 1;
+let symptom = null, result = null, busy = false, turn = 0;
+let rows = new Map(); // declaration → its rows in the code view
+
+// Small DOM builder, so nothing from a pasted page is ever put into our own page as HTML.
+function h(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  for (const k of Object.keys(props)) if (k.startsWith('aria-') || k === 'role') e.setAttribute(k, props[k]);
+  e.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
+  return e;
+}
+const show = (...kids) => verdict.replaceChildren(...kids.flat().filter(Boolean));
+const plural = (n, word) => `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`;
+const frameTurn = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
+
+// ---------- loading ----------
+
+async function open(next, startWidth) {
+  const mine = ++turn;
+  busy = false;
+  stage.classList.remove('testing');
+  page = next;
+  result = symptom = null;
+  setPointing(false);
+  if (startWidth) width = startWidth;
+  size();
+  live = await new LivePage(frame).load(page);
+  if (mine !== turn) return;
+  live.win.addEventListener('scroll', drawBox);
+  renderCode();
+  look();
+}
+
+function setWidth(w) {
+  if (!live || busy) return;
+  width = w;
+  size();
+  result = null;
+  live.apply(new Set());
+  renderCode();
+  look();
+}
+
+function size() {
+  const room = stage.getBoundingClientRect();
+  height = Math.round(Math.max(560, Math.min(width === 390 ? 780 : width * 0.8, room.height * (width / room.width) || 700)));
+  scale = Math.min(1, room.width / width, room.height / height);
+  frame.style.width = `${width}px`;
+  frame.style.height = `${height}px`;
+  fit.style.transform = `scale(${scale}) translateX(-50%)`;
+  for (const b of $('widths').children) b.setAttribute('aria-pressed', +b.dataset.w === width);
+  drawBox();
+}
+
+// ---------- what is wrong ----------
+
+function look() {
+  const found = detect(live.doc);
+  if (found.length === 1) return accuse(found[0]);
+  symptom = null;
+  drawBox();
+  if (found.length) {
+    show(h('h2', { textContent: `${found.length} things are wrong with this page` }),
+      h('div', { className: 'choice' }, found.slice(0, 6).map((f) => h('button', { className: 'button', type: 'button', textContent: SYMPTOMS[f.type].title(f.el), onclick: () => accuse(f) }))), notes());
+    return;
+  }
+  show(h('h2', { textContent: 'Nothing is obviously broken at this width' }),
+    h('p', { textContent: 'It doesn’t scroll sideways, sticky things stick, and nothing with a z-index is covered. If something still looks wrong, point at it, or try another screen width.' }),
+    h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Point at it', onclick: () => setPointing(true) }), hiddenPicker()), notes());
+}
+
+// Things that are not on screen cannot be clicked, so they get a list.
+function hiddenPicker() {
+  const list = [];
+  for (const el of live.doc.body.querySelectorAll('h1,h2,h3,h4,p,a,button,img,li,label,input,section,nav')) {
+    if (list.length >= 40) break;
+    if (list.some((x) => x.el.contains(el))) continue;
+    const c = complaints(el).find((x) => x.type === 'missing');
+    if (c) list.push(c);
+  }
+  if (!list.length) return null;
+  const s = h('select', { className: 'button', 'aria-label': 'Something that should be visible', onchange: () => accuse(list[s.value]) },
+    h('option', { textContent: 'Something is missing…', value: '' }),
+    list.map((c, i) => h('option', { value: i, textContent: `${describe(c.el)} ${c.el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)}` })));
+  return s;
+}
+
+const notes = () => page.notes.map((n) => h('p', { className: 'soft', textContent: n }));
+
+function accuse(s) {
+  symptom = s;
+  result = null;
+  live.apply(new Set());
+  const m = SYMPTOMS[s.type].measure(live.doc, s.el);
+  if (s.type === 'sticky' || s.type === 'scroll') live.win.scrollTo(0, 0);
+  if (s.type === 'scroll' && s.el) { bring(s.el); live.win.scrollTo(0, live.win.scrollY); }
+  drawBox();
+  show(h('h2', { textContent: SYMPTOMS[s.type].title(s.el) }), h('p', { textContent: SYMPTOMS[s.type].says(m, live.doc, s.el) }),
+    s.type === 'scroll' && s.el ? h('p', { textContent: `${describe(s.el)} reaches furthest. But which of the ${plural(live.decls.length, 'line')} makes it do that?` }) : h('p', { textContent: `Which of the ${plural(live.decls.length, 'line')} is to blame?` }),
+    h('div', { className: 'actions' }, h('button', { className: 'button button--solid button--big', type: 'button', id: 'go', textContent: 'Find the line', onclick: search })), notes());
+}
+
+// ---------- the search ----------
+
+async function search() {
+  if (busy) return;
+  busy = true;
+  const mine = turn;
+  const total = live.decls.length;
+  const num = h('b', { textContent: total }), label = h('span', { textContent: `of ${plural(total, 'line')} still under suspicion` });
+  show(h('h2', { textContent: 'Switching lines off…' }), h('div', { className: 'count', 'aria-hidden': 'true' }, num, label));
+  stage.classList.add('testing');
+  box.hidden = true;
+  let left = total, last = performance.now(), slow = 0;
+  const s = new Search(live, symptom, async ({ off, broken, swap }) => {
+    if (mine !== turn) throw new Error('left');
+    // A smaller set that is still broken: everything outside it is cleared.
+    const kept = total - off.size;
+    if (!swap && broken && off.size && kept < left) {
+      left = kept;
+      num.textContent = kept;
+      mark(off);
+      // Each step down is shown for a moment. The first few carry most of the story.
+      if (!calm.matches && slow++ < 14) { await new Promise((r) => setTimeout(r, 90)); last = performance.now(); return; }
+    }
+    if (performance.now() - last > 40) { await frameTurn(); last = performance.now(); }
+  });
+  try {
+    const r = await s.run();
+    r.search = s;
+    r.repairs = await s.repairs(r.answers?.[0]);
+    if (mine !== turn) return;
+    result = r;
+    result.pick = 0;
+  } catch (e) {
+    if (mine === turn && e.message !== 'left') { console.error(e); show(h('h2', { textContent: 'The search stopped' }), h('p', { textContent: `Something in this page could not be tested: ${e.message}` })); }
+    return;
+  } finally {
+    if (mine === turn) { busy = false; stage.classList.remove('testing'); }
+  }
+  if (result.answers?.length) verdictFound(); else verdictMarkup();
+}
+
+function verdictFound() {
+  const { answers, pick, repairs, tests, before } = result;
+  const answer = answers[pick];
+  const set = answer.set;
+  const off = new Set(set);
+  const name = describe(symptom.el);
+  let on = false; // start by showing the page repaired
+  const proof = h('p', { className: 'proof' });
+  const flip = h('button', { className: 'switch', type: 'button', role: 'switch', onclick: () => { on = !on; draw(); } }, h('i'), h('em'));
+  const bars = set.map((d, i) => h('div', { className: 'guilty' },
+    h('code', { textContent: line(d) }), i === 0 ? flip : null,
+    h('span', { className: 'where' }, `${d.selector.length > 80 ? d.selector.slice(0, 80) + '…' : d.selector}${d.at.length ? ' in ' + d.at.join(' ') : ''}, `, d.inline ? 'style attribute' : h('button', { className: 'link', type: 'button', textContent: `line ${d.line}`, onclick: () => { scrollToDecl(d); code.scrollIntoView({ block: 'nearest' }); } }), page.sheets.length > 1 && !d.inline ? ` of ${live.sheets[d.sheet].name}` : '')));
+  const draw = () => {
+    live.apply(on ? new Set() : off);
+    flip.setAttribute('aria-checked', on);
+    flip.setAttribute('aria-label', set.length > 1 ? 'These lines' : 'This line');
+    flip.lastChild.textContent = on ? 'On' : 'Off';
+    bars.forEach((b) => b.classList.toggle('is-off', !on));
+    const m = on ? before : answer.after;
+    proof.className = `proof ${on ? 'bad' : 'ok'}`;
+    proof.textContent = tell(m, on);
+    settleView(on);
+    mark(null, off, !on);
+  };
+  const best = pick === 0 ? repairs[0] : null;
+  const also = answers.filter((_, i) => i !== pick).slice(0, 6);
+  show(
+    h('h2', { textContent: set.length === 1 ? 'Found it. This line did it.' : `Found it. It takes ${set.length} lines to break this page.` }),
+    h('div', { className: 'lines' }, bars),
+    proof,
+    h('p', { textContent: set.length === 1 ? why(set[0], symptom.type, name) : 'Switching off just one of them changes nothing, because the other still does the damage. That is why this is so hard to find by hand.' }),
+    best && h('details', { open: true }, h('summary', { textContent: 'A gentler fix than deleting it' }), diff(best, set[0]),
+      h('p', { className: 'soft', textContent: `Tested. The problem is gone and ${best.moved ? plural(best.moved, 'other element') + ' moved' : 'nothing else moved'}, on a phone and on a desktop.` }),
+      h('div', { className: 'actions' }, copyButton('Copy fix', () => best.swap ? `${set[0].selector} {\n  ${best.swap.text};\n}` : best.extra))),
+    also.length > 0 && h('details', {}, h('summary', { textContent: `${plural(also.length, 'other way')} to fix it` }), h('ul', { className: 'others' }, also.map((a) => h('li', {}, h('button', { className: 'link', type: 'button', onclick: () => { result.pick = answers.indexOf(a); verdictFound(); } }, h('code', { textContent: a.set.map((d) => `${short(d.selector)} { ${line(d)} }`).join('  +  ') })), h('span', { className: 'soft', textContent: a.moved ? `moves ${plural(a.moved, 'other element')}` : 'moves nothing else' }))))),
+    h('div', { className: 'actions' }, reproButton(set), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(off, best) })),
+    h('p', { className: 'soft', textContent: `Tested ${plural(tests, 'version')} of this page${result.capped ? '. The search ran out of time, so there may be better answers' : ''}.` }),
+  );
+  draw();
+  scrollToDecl(set[0]);
+}
+
+function verdictMarkup() {
+  const [best] = result.repairs;
+  live.apply(new Set(), best?.swap, best?.extra);
+  settleView(!best);
+  mark(new Set());
+  show(
+    h('h2', { textContent: 'Your CSS isn’t to blame' }),
+    h('p', { textContent: `${result.survivors ? 'No single line, pair or triple of lines fixes this.' : 'The page is broken even with every line switched off.'} The problem is in the content itself, and a line is missing that would handle it.` }),
+    best ? [h('div', { className: 'lines' }, diff(best)), h('p', { className: 'proof ok', textContent: `${tell(best.after, false)} ${best.moved ? plural(best.moved, 'other element') + ' moved.' : 'Nothing else moved.'}` }),
+      h('div', { className: 'actions' }, copyButton('Copy fix', () => best.extra), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(new Set(), best) }))]
+      : h('p', { textContent: 'None of the usual additions fixed it either. Check the size of images, long words and fixed-size elements in the HTML.' }),
+    h('p', { className: 'soft', textContent: `Tested ${plural(result.tests, 'version')} of this page.` }),
+  );
+}
+
+function tell(m, on) {
+  const w = live.doc.documentElement.clientWidth;
+  const name = describe(symptom.el);
+  switch (symptom.type) {
+    case 'scroll': return on ? `The page is ${Math.round(w + m.amount)}px wide in a ${w}px window.` : m.amount > 1 ? `${name} fits now. Something else still makes the page ${Math.round(w + m.amount)}px wide: keep this fix and look again.` : `The page fits its ${w}px window. No more sideways scroll.`;
+    case 'sticky': return on ? `${name} scrolls away with the page.` : `${name} stays put while the page scrolls.`;
+    case 'covered': return on ? `${Math.round(m.amount * 100)}% of ${name} is covered.` : `${name} is in front again.`;
+    case 'missing': return on ? `${name} can’t be seen.` : `${name} is visible.`;
+    default: return on ? `${name} sticks out by ${Math.round(m.amount)}px.` : `${name} fits inside its parent.`;
+  }
+}
+
+// Scrolls the page to where the difference can be seen, and outlines the element.
+function settleView(broken) {
+  const { type, el } = symptom;
+  live.win.scrollTo(0, 0);
+  if (type === 'sticky') live.win.scrollTo(0, 260);
+  else if (el) { bring(el); live.win.scrollTo(0, live.win.scrollY); }
+  box.classList.toggle('ok', !broken);
+  drawBox();
+}
+
+function keepFix(off, fix) {
+  if (fix) live.keep(new Set(), fix.swap, fix.extra); else live.keep(off);
+  result = null;
+  renderCode();
+  look();
+  if (!symptom) verdict.querySelector('h2').textContent = 'Fixed. Nothing else is obviously broken at this width.';
+}
+
+function reproButton(set) {
+  const b = h('button', { className: 'button', type: 'button', textContent: 'Make a minimal example' });
+  b.onclick = async () => {
+    b.disabled = true;
+    b.textContent = 'Shrinking the page…';
+    const spare = $('spare');
+    spare.style.width = `${width}px`;
+    spare.style.height = `${height}px`;
+    const mine = turn;
+    const path = symptom.el ? [...live.doc.body.getElementsByTagName('*')].indexOf(symptom.el) : -1;
+    // The spare copy starts from the CSS as it is now, including fixes already kept.
+    const now = { ...page, sheets: live.sheets.filter((s) => !s.inline).map((s, i) => ({ name: s.name, css: s.css, media: page.sheets[i]?.media || '' })) };
+    let out = null;
+    try { out = await minimalPage(spare, now, symptom, path, set); } catch (e) { console.error(e); }
+    if (mine !== turn) return;
+    if (!out) { b.replaceWith(h('span', { className: 'soft', textContent: 'This one only shows up on the full page.' })); return; }
+    const made = h('details', { open: true }, h('summary', { textContent: `The same bug in ${out.lines} lines` }),
+      h('p', { className: 'soft', textContent: 'A whole page to paste into a bug report. Loaded and measured before it was shown to you.' }),
+      h('pre', { className: 'repro', tabIndex: 0, textContent: out.html }), h('div', { className: 'actions' }, copyButton('Copy page', () => out.html)));
+    b.closest('.actions').after(made);
+    b.remove();
+    made.scrollIntoView({ block: 'nearest' });
+  };
+  return b;
+}
+
+const line = (d) => `${d.prop}: ${d.value}${d.important ? ' !important' : ''};`;
+const short = (s) => (s.length > 48 ? s.slice(0, 48) + '…' : s);
+
+function diff(fix, d) {
+  if (fix.swap) return h('div', { className: 'diff' }, h('div', { className: 'minus', textContent: `- ${line(d)}` }), h('div', { className: 'plus', textContent: `+ ${fix.swap.text};` }));
+  return h('div', { className: 'diff' }, h('div', { className: 'plus', textContent: `+ ${fix.extra}` }));
+}
+
+function copyButton(label, text) {
+  const b = h('button', { className: 'button', type: 'button', textContent: label });
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(text()); b.textContent = 'Copied'; } catch { b.textContent = 'Copying is blocked here'; }
+    setTimeout(() => { b.textContent = label; }, 1600);
+  };
+  return b;
+}
+
+// ---------- the code ----------
+
+function renderCode() {
+  rows = new Map();
+  const parts = [];
+  const sheets = live.sheets.filter((s) => !s.inline);
+  for (const s of sheets) {
+    if (!s.css.trim()) continue;
+    if (sheets.length > 1) parts.push(h('h3', { textContent: s.name }));
+    const list = s.css.split('\n').map((t, i) => h('div', { className: 'row' }, h('span', { textContent: i + 1 }), h('code', { textContent: t || ' ' })));
+    for (const d of s.decls) {
+      const n = s.css.slice(d.start, d.end).split('\n').length;
+      rows.set(d, list.slice(d.line - 1, d.line - 1 + n));
+    }
+    for (let i = 0; i < list.length; i += 60) {
+      const c = h('div', { className: 'chunk' }, list.slice(i, i + 60));
+      c.style.containIntrinsicSize = `auto ${Math.min(60, list.length - i) * 21.7}px`;
+      parts.push(c);
+    }
+  }
+  code.replaceChildren(...parts);
+  code.scrollTop = 0;
+  $('source-name').textContent = sheets.length === 1 ? sheets[0].name : plural(sheets.length, 'stylesheet');
+  $('source-count').textContent = plural(live.decls.length, 'declaration');
+  mark(new Set());
+}
+
+let marked = [];
+// Dims the cleared lines, or highlights the guilty ones.
+function mark(cleared, guilty = null, isOff = false) {
+  for (const r of marked) r.className = 'row';
+  marked = [];
+  const put = (d, cls) => { for (const r of rows.get(d) || []) { if (r.className === 'row') { r.className = `row ${cls}`; marked.push(r); } } };
+  const ds = live.decls;
+  if (guilty) { for (const d of guilty) put(d, `hit${isOff ? ' off' : ''}`); }
+  else if (cleared.size) {
+    const few = ds.length - cleared.size <= 40;
+    if (few) for (const d of ds) if (!cleared.has(d)) put(d, 'left');
+    for (const d of cleared) put(d, 'out');
+  }
+  // The strip on the right: one tick per declaration.
+  const hgt = map.clientHeight || 420;
+  if (map.height !== hgt) map.height = hgt;
+  const g = map.getContext('2d');
+  g.clearRect(0, 0, 28, hgt);
+  const step = hgt / ds.length;
+  ds.forEach((d, i) => {
+    const hit = guilty?.has(d);
+    if (cleared?.has(d)) return;
+    g.fillStyle = hit ? '#c4123b' : guilty ? '#dcdee3' : '#5b5e68';
+    g.fillRect(hit ? 2 : 6, i * step, hit ? 24 : 16, hit ? Math.max(4, step) : Math.max(0.6, step - Math.min(1, step / 3)));
+  });
+}
+
+function scrollToDecl(d) {
+  const r = rows.get(d)?.[0];
+  if (!r) return;
+  // Twice, because rows that were never drawn only have an estimated height the first time.
+  for (let i = 0; i < 2; i++) code.scrollTop += r.getBoundingClientRect().top - code.getBoundingClientRect().top - code.clientHeight / 2;
+}
+
+// ---------- pointing at the page ----------
+
+function setPointing(on) {
+  stage.classList.toggle('pointing', on);
+  $('point').setAttribute('aria-pressed', on);
+  $('point').textContent = on ? 'Click what looks wrong' : 'Point at it';
+  drawBox();
+}
+
+function drawBox(target) {
+  const el = target?.nodeType === 1 ? target : symptom?.el;
+  if (!el || busy || !live) { box.hidden = true; return; }
+  const r = el.getBoundingClientRect();
+  box.hidden = !(r.width && r.height);
+  const right = Math.min(r.right, width);
+  const left = Math.max(0, r.left), top = Math.max(0, r.top), bottom = Math.min(r.bottom, height);
+  if (bottom < top) { box.hidden = true; return; }
+  Object.assign(box.style, { left: `${left}px`, top: `${top}px`, width: `${Math.max(6, right - left)}px`, height: `${Math.max(6, bottom - top)}px`, borderRightStyle: r.right > width + 1 ? 'dashed' : 'solid' });
+  if (!result && !target) box.classList.remove('ok');
+  box.classList.toggle('low', top < 26);
+  $('box-name').textContent = describe(el);
+}
+
+const under = (e) => {
+  const r = glass.getBoundingClientRect();
+  let el = live.doc.elementFromPoint((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
+  if (el && el === live.doc.documentElement) el = live.doc.body;
+  return el?.closest('svg') || el;
+};
+let drag = null;
+glass.addEventListener('wheel', (e) => {
+  if (!live || busy) return;
+  const before = live.win.scrollY + live.win.scrollX;
+  live.win.scrollBy(e.shiftKey ? e.deltaY : e.deltaX, e.shiftKey ? 0 : e.deltaY);
+  if (live.win.scrollY + live.win.scrollX !== before) e.preventDefault();
+}, { passive: false });
+glass.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: false }; glass.setPointerCapture(e.pointerId); });
+glass.addEventListener('pointermove', (e) => {
+  if (!live || busy) return;
+  if (drag) {
+    const dx = drag.x - e.clientX, dy = drag.y - e.clientY;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag = { x: e.clientX, y: e.clientY, moved: true };
+    const y = live.win.scrollY;
+    live.win.scrollBy(dx / scale, dy / scale);
+    if (e.pointerType === 'touch' && live.win.scrollY === y && Math.abs(dy) > Math.abs(dx)) scrollBy(0, dy);
+  } else if (stage.classList.contains('pointing')) drawBox(under(e));
+});
+glass.addEventListener('pointercancel', () => { drag = null; });
+glass.addEventListener('pointerup', (e) => {
+  const click = drag && !drag.moved;
+  drag = null;
+  if (!click || !live || busy || !stage.classList.contains('pointing')) return;
+  if (result) { live.apply(new Set()); result = null; mark(new Set()); }
+  const el = under(e);
+  if (!el) return;
+  setPointing(false);
+  // The clicked element first, then what it is inside of, then what it is hiding.
+  const chain = [];
+  for (let x = el, i = 0; x && x !== live.doc.body && i < 4; x = x.parentElement, i++) chain.push(x);
+  const r = glass.getBoundingClientRect();
+  for (const x of live.doc.elementsFromPoint((e.clientX - r.left) / scale, (e.clientY - r.top) / scale)) if (!chain.includes(x) && x !== live.doc.body && x !== live.doc.documentElement) chain.push(x);
+  const list = chain.flatMap(complaints).concat(detect(live.doc).filter((f) => f.type === 'scroll'));
+  symptom = { type: 'missing', el };
+  drawBox();
+  if (list.length === 1) return accuse(list[0]);
+  if (!list.length) {
+    symptom = null;
+    show(h('h2', { textContent: `${describe(el)} measures fine` }), h('p', { textContent: 'It is visible, uncovered, and inside its parent. Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick.' }),
+      h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Point at something else', onclick: () => setPointing(true) })));
+    return;
+  }
+  show(h('h2', { textContent: 'What’s wrong with it?' }), h('div', { className: 'choice' }, list.slice(0, 6).map((c) => h('button', { className: 'button', type: 'button', textContent: SYMPTOMS[c.type].title(c.el), onclick: () => accuse(c) }))));
+});
+$('point').onclick = () => { if (!busy) setPointing(!stage.classList.contains('pointing')); };
+$('widths').onclick = (e) => { if (e.target.dataset.w) setWidth(+e.target.dataset.w); };
+new ResizeObserver(() => { if (live && !busy) size(); }).observe(stage);
+
+// ---------- samples and your own page ----------
+
+const base = fetch(new URL('../samples/base.css', import.meta.url)).then((r) => r.text());
+async function openSample(s) {
+  press(s.id);
+  await open(readPage(s.html, `${await base}\n${s.css}`), s.width);
+}
+const press = (id) => { for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.id === id); };
+$('samples').append(...SAMPLES.map((s) => {
+  const b = h('button', { type: 'button', textContent: s.label, onclick: () => openSample(s) });
+  b.dataset.id = s.id;
+  return b;
+}));
+
+const own = $('own');
+$('open-own').onclick = () => own.showModal();
+$('own-go').onclick = async () => {
+  const html = $('own-html').value, css = $('own-css').value;
+  if (!html.trim()) { $('own-error').textContent = 'Paste some HTML first. CSS alone has nothing to break.'; return; }
+  $('own-error').textContent = '';
+  own.close();
+  press(null);
+  await openOwn(readPage(html, css));
+};
+async function openOwn(p, w) {
+  show(h('h2', { textContent: 'Loading your page…' }));
+  await loadLinks(p);
+  await open(p, w || 390);
+}
+const home = new URL('../', import.meta.url).href;
+$('bookmark').href = bookmarklet(home);
+$('bookmark').onclick = (e) => { e.preventDefault(); $('own-error').textContent = 'That button works from your bookmarks bar. Drag it there first.'; };
+
+addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+addEventListener('drop', async (e) => {
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault();
+  const files = await Promise.all([...e.dataTransfer.files].map(async (f) => ({ name: f.name, text: await f.text() })));
+  const html = files.find((f) => /\.html?$/i.test(f.name));
+  const css = files.filter((f) => /\.css$/i.test(f.name));
+  if (own.open) own.close();
+  if (!html) {
+    $('own-css').value = css.map((f) => f.text).join('\n');
+    $('own-error').textContent = css.length ? 'Now add the HTML that goes with it.' : 'Drop an .html file, and its .css files with it.';
+    own.showModal();
+    return;
+  }
+  press(null);
+  // Dropped stylesheets take the place of the links that load them, so the order stays right.
+  const p = readPage(html.text);
+  p.links = p.links.filter((l) => {
+    const f = css.find((c) => c.name === p.sheets[l.sheet].name);
+    if (f) { p.sheets[l.sheet].css = f.text; css.splice(css.indexOf(f), 1); }
+    return !f;
+  });
+  if (css.length) { const extra = readPage(p.html, css.map((f) => f.text).join('\n'), css.map((f) => f.name).join(' + ')); p.html = extra.html.replace(/data-culprit-sheet="0"(?=><\/style><\/head>)/, `data-culprit-sheet="${p.sheets.length}"`); p.sheets.push(extra.sheets.at(-1)); }
+  await openOwn(p);
+});
+
+// A page sent by the bookmarklet.
+addEventListener('message', async (e) => {
+  if (e.source !== opener || !opener || e.data?.culprit !== 1) return;
+  const { html, css, width: w } = e.data;
+  const p = readPage(html);
+  p.sheets = [];
+  p.links = [];
+  const doc = new DOMParser().parseFromString(p.html, 'text/html');
+  doc.querySelectorAll('[data-culprit-sheet]').forEach((x) => x.remove());
+  css.forEach((s, i) => {
+    p.sheets.push({ name: s.name || `<style> ${i + 1}`, css: s.css || '', media: s.media || '' });
+    const slot = doc.createElement('style');
+    slot.dataset.culpritSheet = i;
+    doc.head.append(slot);
+    if (s.missing) p.notes.push(`The browser would not let Culprit read ${s.missing}, so its lines can’t be tested.`);
+  });
+  p.html = '<!doctype html>\n' + doc.documentElement.outerHTML;
+  press(null);
+  await open(p, w < 600 ? 390 : w < 1000 ? 768 : 1280);
+});
+
+if (location.hash === '#grab' && opener) {
+  show(h('h2', { textContent: 'Waiting for the page…' }));
+  opener.postMessage('culprit-ready', '*');
+  setTimeout(() => {
+    if (!live) show(h('h2', { textContent: 'The page never arrived' }), h('p', { textContent: 'Some sites stop other tabs from talking to them. Save the page from your browser instead, then drop the .html and .css files here.' }), h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Use your own page', onclick: () => own.showModal() })));
+  }, 12000);
+} else openSample(SAMPLES.find((s) => location.hash === `#${s.id}`) || SAMPLES[0]);
