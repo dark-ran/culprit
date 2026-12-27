@@ -50,7 +50,7 @@ Lines are switched off by overwriting them with spaces, so line numbers match yo
 | Sticky doesn't stick | 30 | 30 | 30 |
 | **All** | **306** | **298 (97%)** | **306** |
 
-Half of the searches finished in under a second on a desktop PC, and the slowest took 1.9 seconds. In the eight that weren't named first, another line fixed the page too, and moved no more than the planted one did. Every case is in [`bench/results.json`](bench/results.json).
+On a desktop PC the typical search took about a second, and the slowest under two. In the eight that weren't named first, another line fixed the page too, and moved no more than the planted one did. Every case is in [`bench/results.json`](bench/results.json).
 
 The benchmark bugs were planted, not collected in the wild, and z-index problems are not part of it.
 
