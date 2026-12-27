@@ -45,7 +45,7 @@ Three tests: bugs people asked about, bugs on live sites, and bugs planted by a 
 
 ### On Stack Overflow questions
 
-`npm run bench:so` fetches the code from 18 well-known questions about `position: sticky`, `z-index` and overflowing boxes (9 to 535 votes, all with an accepted answer) and runs Culprit on it, exactly as it was posted. Culprit is told which element the question is about, as if you had picked it, and has to find the line. A person compared the answers.
+`npm run bench:so` fetches the code from 18 well-known questions about `position: sticky`, `z-index` and overflowing boxes (9 to 535 votes, all with an accepted answer) and runs Culprit on it, exactly as it was posted. Culprit is told which element the question is about, as if you had picked it, and has to find the line. The comparison with the accepted answer was made by the AI coding assistant, reading both. No script or outside reviewer checked it, and every verdict is in the results file.
 
 | Compared with the accepted answer | Questions |
 |---|---|
@@ -55,7 +55,7 @@ Three tests: bugs people asked about, bugs on live sites, and bugs planted by a 
 
 For example, [z-index not working with fixed positioning](https://stackoverflow.com/questions/5218927) (535 votes): the element has a `z-index` but no `position`, so the number does nothing. [100% wide textarea](https://stackoverflow.com/questions/271067) (486 votes): `box-sizing: border-box`. [Child overflowing its flex parent](https://stackoverflow.com/questions/43809612) (113 votes): `min-width: 0`.
 
-The first run was worse. It blamed a background colour for the 535-vote question. Those mistakes were fixed in Culprit, so read this as "what it handles now", not as a blind test. Questions about other things, such as sticking to the left edge, were left out. The questions were picked by hand. Results are in [`bench/stackoverflow.json`](bench/stackoverflow.json).
+The first run was worse. It blamed a background colour for the 535-vote question. Those mistakes were fixed in Culprit, so read this as "what it handles now", not as a blind test. Questions about other things, such as sticking to the left edge, were left out. The questions were chosen, not sampled at random. Results are in [`bench/stackoverflow.json`](bench/stackoverflow.json).
 
 ### On planted bugs
 
