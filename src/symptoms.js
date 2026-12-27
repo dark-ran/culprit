@@ -8,7 +8,7 @@ const css = (el) => el.ownerDocument.defaultView.getComputedStyle(el);
 function visualRect(el) {
   const r = el.getBoundingClientRect();
   if (r.width > 0.5 && r.height > 0.5) return r;
-  if (!el.textContent.trim()) return r;
+  if (!el.textContent.trim() || css(el).overflowX !== 'visible') return r; // a box that clips shows nothing past its own edge
   const range = el.ownerDocument.createRange();
   range.selectNodeContents(el);
   return range.getBoundingClientRect();
@@ -81,6 +81,7 @@ export function overflowing(doc) {
 
 // Whether anything can be seen of what lies on top. A clear layer over a label hides nothing.
 function paints(top, el) {
+  if (opacityOf(top) <= 0.05) return false;
   if (/^(img|video|canvas|picture|iframe)$/.test(top.localName) || top.ownerSVGElement) return true;
   for (let e = top; e && !e.contains(el); e = e.parentElement) {
     const s = css(e);
@@ -211,22 +212,26 @@ export function detect(doc) {
 }
 
 // A sticky element inside a real scroll area (one that has something to scroll) sticks to that area, which is fine.
-export function insideScroller(el) {
+function insideScroller(el) {
   for (let p = el.parentElement; p && p !== el.ownerDocument.body; p = p.parentElement) {
     if (/auto|scroll/.test(css(p).overflowY) && p.scrollHeight > p.clientHeight + 4) return true;
   }
   return false;
 }
 
+// Sticks to the bottom or to a side. Culprit only measures the top, so it has no opinion.
+function elsewhere(el) { const s = css(el); return s.top === 'auto' && [s.left, s.right, s.bottom].some((v) => v !== 'auto'); }
+
 // What is true about one element the user clicked.
 export function complaints(el) {
   const doc = el.ownerDocument;
   const list = [];
   for (const type of ['sticky', 'covered', 'sticksOut', 'missing']) {
-    if (type === 'sticky' && css(el).position !== 'sticky') continue;
-    if (type === 'sticksOut' && (!el.parentElement || el === doc.body)) continue;
+    if (type === 'sticky' && (css(el).position !== 'sticky' || insideScroller(el) || elsewhere(el))) continue;
+    if (type === 'sticksOut' && (!el.parentElement || el === doc.body || /auto|scroll/.test(css(el.parentElement).overflowX))) continue;
     if (type !== 'missing' && !isVisible(el)) continue;
     const m = SYMPTOMS[type].measure(doc, el);
+    if (m.unknown && el.parentElement.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom > 4) continue; // too short a page to tell, and there is room to travel
     if (m.broken) list.push({ type, el, m });
   }
   doc.defaultView.scrollTo(0, 0);

@@ -56,7 +56,7 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
       if (child.nodeType !== 1) continue;
       await visit(child);
       // A wrapper the bug doesn't need: try its contents on their own.
-      if (child === el || child === search.before.cover || !child.children.length || /^(li|dt|dd|tr|td|th|thead|tbody|option)$/.test(child.localName)) continue;
+      if (child === el || child === search.before.cover || !child.children.length || /^(ul|ol|li|dl|dt|dd|table|tr|td|th|thead|tbody|select|option)$/.test(child.localName)) continue;
       const kids = [...child.childNodes];
       child.replaceWith(...kids);
       if (await shows()) continue;

@@ -20,6 +20,7 @@ export function readPage(html, css = '', cssName = 'style.css') {
   for (const el of doc.querySelectorAll('iframe, embed, object')) for (const a of ['src', 'srcdoc', 'data']) el.removeAttribute(a);
   doc.querySelectorAll('link[rel~="alternate"][rel~="stylesheet"], link[rel~="stylesheet"][disabled]').forEach((e) => e.remove()); // not in use
   const sheets = [];
+  let used = !css.trim();
   const links = [];
   let count = 0;
   for (const el of [...doc.querySelectorAll('style, link[rel~="stylesheet"]')]) {
@@ -30,13 +31,18 @@ export function readPage(html, css = '', cssName = 'style.css') {
     } else {
       const href = el.getAttribute('href') || '';
       // <link href="style.css"> next to pasted CSS: that is the file they pasted.
-      if (css.trim() && !/^(https?:)?\/\//.test(href) && [...doc.querySelectorAll('link[rel~="stylesheet"]')].filter((l) => !/^(https?:)?\/\//.test(l.getAttribute('href') || '')).length === 1) { el.remove(); continue; }
+      if (!used && !/^(https?:)?\/\//.test(href) && [...doc.querySelectorAll('link[rel~="stylesheet"]')].filter((l) => !/^(https?:)?\/\//.test(l.getAttribute('href') || '')).length === 1) {
+        sheets.push({ name: href.split(/[?#]/)[0].split('/').pop() || cssName, css, media });
+        el.replaceWith(slot(doc, sheets.length - 1));
+        used = true;
+        continue;
+      }
       sheets.push({ name: href.split(/[?#]/)[0].split('/').pop() || href, css: '', media });
       links.push({ sheet: sheets.length - 1, href });
       el.replaceWith(slot(doc, sheets.length - 1));
     }
   }
-  if (css.trim()) {
+  if (!used) {
     sheets.push({ name: cssName, css, media: '' });
     doc.head.append(slot(doc, sheets.length - 1));
   }

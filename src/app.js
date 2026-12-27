@@ -1,5 +1,5 @@
 import { readPage, loadLinks, loadImports, NO_DOCTYPE, LivePage, describe, bring, exactly } from './page.js';
-import { SYMPTOMS, detect, complaints, isVisible, insideScroller } from './symptoms.js';
+import { SYMPTOMS, detect, complaints, isVisible } from './symptoms.js';
 import { Search } from './engine.js';
 import { minimalPage } from './repro.js';
 import { why } from './why.js';
@@ -98,21 +98,21 @@ function look() {
 // Sticky by name only: no offset, or a parent with no room in it.
 function looseSticky() {
   for (const el of live.doc.body.getElementsByTagName('*')) {
-    const s = live.win.getComputedStyle(el);
-    if (s.position !== 'sticky' || insideScroller(el) || (s.top === 'auto' && [s.left, s.right, s.bottom].some((v) => v !== 'auto'))) continue;
+    if (live.win.getComputedStyle(el).position !== 'sticky') continue;
     const c = complaints(el).find((x) => x.type === 'sticky');
-    if (c && !c.m.unknown) return c;
+    if (c) return c;
   }
 }
 
 // Things that are not on screen cannot be clicked, so they get a list.
 function hiddenPicker() {
   const list = [];
-  for (const el of live.doc.body.querySelectorAll('h1,h2,h3,h4,p,a,button,img,li,label,input,section,nav')) {
+  const seeable = 'img,svg,video,canvas,input,button,select,textarea';
+  for (const el of live.doc.body.querySelectorAll('*:not(style,script,template,br,wbr,source,option,datalist,datalist *,svg *)')) {
     if (list.length >= 40) break;
     if (list.some((x) => x.el.contains(el))) continue;
-    const c = complaints(el).find((x) => x.type === 'missing');
-    if (c) list.push(c);
+    if (isVisible(el) || !(el.textContent.trim() || el.matches(seeable) || el.querySelector(seeable)) || [...el.querySelectorAll('*')].some(isVisible)) continue;
+    list.push({ type: 'missing', el, m: SYMPTOMS.missing.measure(live.doc, el) });
   }
   if (!list.length) return null;
   const s = h('select', { className: 'button', 'aria-label': 'Something that should be visible', onchange: () => accuse(list[s.value]) },
@@ -559,7 +559,7 @@ function picked(el, under) {
   if (list.length === 1) return accuse(list[0]);
   if (!list.length) {
     symptom = null;
-    show(h('h2', { textContent: `${describe(el)} measures fine` }), h('p', { textContent: 'It is visible, uncovered, and inside its parent. Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick.' }),
+    show(h('h2', { textContent: `${describe(el)} measures fine` }), h('p', { textContent: `It is visible, uncovered, and inside its parent.${live.win.getComputedStyle(el).position === 'sticky' ? (SYMPTOMS.sticky.measure(live.doc, el).unknown ? ' The page is too short to scroll, so there is no telling whether it sticks.' : ' It is sticky, but Culprit only tests whether things stick to the top of the page.') : ''} Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick.` }),
       h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Pick something else', onclick: () => setPointing(true) })));
     return;
   }
@@ -592,6 +592,7 @@ $('own-go').onclick = async () => {
   const html = $('own-html').value, css = $('own-css').value;
   if (!html.trim()) { $('own-error').textContent = 'Paste some HTML first. CSS alone has nothing to break.'; return; }
   $('own-error').textContent = '';
+  waiting.length = 0;
   own.close();
   press(null);
   await openOwn(readPage(html, css));
@@ -608,15 +609,17 @@ const home = new URL('../', import.meta.url).href;
 $('bookmark').href = bookmarklet(home);
 $('bookmark').onclick = (e) => { e.preventDefault(); $('own-error').textContent = 'That button works from your bookmarks bar. Drag it there first.'; };
 
+const waiting = []; // stylesheets dropped before their page
 addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
 addEventListener('drop', async (e) => {
   if (!e.dataTransfer.files.length) return;
   e.preventDefault();
   const files = await Promise.all([...e.dataTransfer.files].map(async (f) => ({ name: f.name, text: await f.text() })));
   const html = files.find((f) => /\.html?$/i.test(f.name));
-  const css = files.filter((f) => /\.css$/i.test(f.name));
+  const css = [...waiting.splice(0), ...files.filter((f) => /\.css$/i.test(f.name))];
   if (own.open) own.close();
   if (!html) {
+    waiting.push(...css);
     $('own-css').value = css.map((f) => f.text).join('\n');
     $('own-error').textContent = css.length ? 'Now add the HTML that goes with it.' : 'Drop an .html file, and its .css files with it.';
     own.showModal();
@@ -637,7 +640,7 @@ addEventListener('drop', async (e) => {
 // A page sent by the bookmarklet.
 addEventListener('message', async (e) => {
   if (e.source !== opener || !opener || e.data?.culprit !== 1) return;
-  const { html, css, width: w, quirks } = e.data;
+  const { html, css, width: w, quirks, imports = {} } = e.data;
   const p = readPage(html);
   if (quirks) p.notes.push(NO_DOCTYPE);
   p.sheets = [];
@@ -653,7 +656,7 @@ addEventListener('message', async (e) => {
   });
   p.html = '<!doctype html>\n' + doc.documentElement.outerHTML;
   press(null);
-  await loadImports(p);
+  await loadImports(p, async (url, how) => (Object.hasOwn(imports, url.href) ? new Response(imports[url.href]) : fetch(url, how))); // the bookmark could read what we may not
   await open(p, Math.max(280, Math.min(w, 2560)));
 });
 

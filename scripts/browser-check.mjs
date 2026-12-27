@@ -279,6 +279,67 @@ checks['a link to the stylesheet that was pasted'] = async (p) => {
   await own(p, '<html><head><link rel="stylesheet" href="style.css"></head><body><div class="hero">Hi</div></body></html>', '.hero { width: 600px; }');
   assert.doesNotMatch(await find(p), /Could not read/);
 };
+const pick = async (p, sel) => { // click an element of the page under test, through the glass
+  await p.waitForFunction((q) => document.querySelector('#frame').contentDocument?.querySelector(q), sel);
+  await p.waitForTimeout(150);
+  await p.click('#point');
+  const at = await p.evaluate((q) => { const f = document.querySelector('#frame').contentDocument, r = f.querySelector(q).getBoundingClientRect(), g = document.querySelector('#glass').getBoundingClientRect(), k = g.width / f.defaultView.innerWidth; return [g.x + (r.x + Math.min(r.width, 60) / 2) * k, g.y + (r.y + r.height / 2) * k]; }, sel);
+  await p.mouse.click(...at);
+  return text(p);
+};
+checks['sticky things that work are left alone'] = async (p) => {
+  for (const [html, css, sel] of [
+    ['<header class="top">Head</header><p>short page</p>', '.top{position:sticky;top:0;background:#ccc}', '.top'],
+    [`<footer class="bar">Buy now</footer>${'<p>para</p>'.repeat(40)}`, '.bar{position:sticky;bottom:0;background:gold}', '.bar'],
+    ['<div class="scroller"><table><tr><th class="name">Name</th><td class="w">data</td></tr></table></div>', '.scroller{overflow-x:auto}.name{position:sticky;left:0;background:white}.w{min-width:900px}', '.name'],
+    [`<div class="s"><b class="in">In</b>${'<p>para</p>'.repeat(40)}</div>`, '.s{height:200px;overflow:auto}.in{position:sticky;top:0;display:block}', '.in']]) {
+    await p.goto('about:blank');
+    await own(p, html, css);
+    const said = await pick(p, sel);
+    assert.match(said, /measures fine/, sel + said);
+  }
+};
+checks['things that are gone can be found in the list'] = async (p) => {
+  for (const [html, css, want] of [
+    ['<div class="card"><div class="price">$19 per month</div></div>', '.price{height:0;overflow:hidden}', /height: 0|overflow: hidden/],
+    ['<div class="bar"><button class="buy">Buy</button><div class="big">content</div></div>', '.bar{display:flex;width:300px}.buy{width:0;padding:0;border:0;overflow:hidden}.big{width:300px}', /width: 0|overflow: hidden/],
+    ['<h1>t</h1><div class="note">Important note for you</div>', '.note{display:none}', /display: none/]]) {
+    await p.goto('about:blank');
+    await own(p, html, css);
+    await p.selectOption('#verdict select', { index: 1 });
+    assert.match(await find(p), want);
+  }
+};
+checks['pasted css goes where its link was'] = async (p) => {
+  await own(p, '<html><head><link rel="stylesheet" href="style.css"><style>.box { width: auto; }</style></head><body><div class="box">hi</div></body></html>', '.box { width: 900px; }');
+  await p.waitForFunction(() => /Nothing is obviously/.test(document.querySelector('#verdict').textContent));
+};
+checks['css dropped first, html second'] = async (p) => {
+  await start(p);
+  const drop = (name, body) => p.evaluate(([n, b]) => { const d = new DataTransfer(); d.items.add(new File([b], n)); dispatchEvent(new DragEvent('drop', { dataTransfer: d, cancelable: true })); }, [name, body]);
+  await drop('a.css', '.c{width:900px}');
+  await p.waitForSelector('#own[open]');
+  await drop('a.html', '<!doctype html><div class="c">x</div>');
+  await p.waitForFunction(() => /900|908/.test(document.querySelector('#verdict').textContent));
+};
+checks['bookmark: the css as written, and what it imports'] = async (p) => {
+  const pages = { '/': '<!doctype html><head><base href="/assets/"><link rel="stylesheet" href="main.css"><style>:root{--pad:40px}\n.box{width:100%;padding:var(--pad);padding-top:0}</style></head><body style="margin:0"><div class="box">hello</div><div class="hero">h</div></body>', '/assets/main.css': '@import "more.css";\nbody{margin:0}', '/assets/more.css': '.hero{width:700px}' };
+  const s = createServer((q, r) => { r.setHeader('content-type', q.url.endsWith('.css') ? 'text/css' : 'text/html'); r.end(pages[q.url] || ''); });
+  await new Promise((r) => s.listen(0, r));
+  try {
+    await p.setViewportSize({ width: 390, height: 780 });
+    await p.goto(`http://localhost:${s.address().port}/`);
+    const [q] = await Promise.all([p.waitForEvent('popup'), press(p)]);
+    await q.setViewportSize({ width: 1280, height: 800 });
+    await q.waitForSelector('#go', { timeout: 15000 });
+    const code = await q.textContent('#code');
+    assert.match(code, /padding:var\(--pad\);padding-top:0/);
+    assert.match(code, /\.hero\{width:700px\}/);
+    assert.match(await text(q), /700px wide/);
+    assert.doesNotMatch(await text(q), /Could not read/);
+    await q.close();
+  } finally { s.close(); }
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));
