@@ -61,10 +61,10 @@
   "visits": 1,
   "scrollsBy": 2,
   "says": "The page scrolls sideways",
-  "lines": 3346,
-  "seconds": 1.4,
-  "line": "padding: 15px 20px; in .banner, line 6352 of index.css",
-  "fix": ".container { max-width: 100%; }",
+  "lines": 3354,
+  "seconds": 1.5,
+  "line": "width: 750px; in .container in @media (min-width: 768px), line 781 of index.css",
+  "fix": "width: min(750px, 100%);",
   "after": "The page fits its 768px window. No more sideways scroll."
  },
  {

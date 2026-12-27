@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { serve } from './serve.mjs';
 
-// Chosen before running: the most voted questions tagged css with "sticky", "z-index" or "overflowing"/"wider" in the title, a runnable
+// Picked by hand from highly voted questions tagged css with "sticky", "z-index" or "overflowing"/"wider" in the title, a runnable
 // snippet without scripts, and an accepted answer, whose complaint is one Culprit has a word for. The numbers are the window it breaks in.
 // The last word is a person's reading of the accepted answer next to Culprit's: the same fix, another one that works, or a miss.
 const ASKED = [

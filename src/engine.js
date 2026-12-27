@@ -180,16 +180,12 @@ export class Search {
     return { moved, shift };
   }
 
-  // The smallest set of declarations around the guilty ones that shows the bug: broken with them, fine without them.
-  async repro(guilty) {
+  // The smallest set of declarations around the guilty ones for which `check` holds.
+  async repro(guilty, check) {
     this.tests = this.spent = 0;
     const g = new Set(guilty);
     const all = this.live.decls;
-    const shows = async (keep) => {
-      const k = new Set([...keep, ...g]);
-      const m = await this.test(new Set(all.filter((d) => !k.has(d))));
-      return m.broken && this.same(m) && this.fixes(new Set(all.filter((d) => !k.has(d) || g.has(d))));
-    };
+    const shows = (keep) => check([...keep, ...g]);
     const rest = all.filter((d) => !g.has(d));
     let keep;
     if (await shows([])) keep = [];
@@ -207,6 +203,7 @@ export class Search {
   // Gentler edits than deleting the line, each one rendered and measured before it is offered.
   async repairs(answer) {
     const out = [];
+    this.live.apply(new Set());
     const { type, el } = this.symptom;
     const d = answer?.set.length === 1 ? answer.set[0] : null;
     const tries = [];
@@ -218,7 +215,12 @@ export class Search {
     const counts = (text) => text.split(';').every((x) => !later.includes(x.slice(0, x.indexOf(':')).trim()));
     if (d) for (const text of swaps(d, type).filter((t) => valid(t) && counts(t))) tries.push({ swap: { decl: d, text } });
     if (el) {
-      for (let e = el, up = 0; e && e !== this.live.doc.body && up < 5; e = e.parentElement, up++) for (const text of [...additions(type, !answer), ...(type === 'sticky' && up ? ['display: contents'] : [])]) tries.push({ extra: `${selectorFor(e)} { ${text}; }` });
+      for (let e = el, up = 0; e && e !== this.live.doc.body && up < 5; e = e.parentElement, up++) for (const text of [...additions(type, !answer), ...(type === 'sticky' && up ? ['display: contents'] : [])]) {
+        // Something already positioned stays the way it is: `position: relative` would unstick a sticky header.
+        const placed = type === 'covered' && this.live.win.getComputedStyle(e).position !== 'static';
+        const rest = placed ? text.replace(/^position: relative(; )?/, '') : text;
+        if (rest) tries.push({ extra: `${selectorFor(e)} { ${rest}; }` });
+      }
     }
     // A tooltip that hangs over the edge keeps its shape if it is lined up with the edge instead.
     const { near } = this.symptom;
@@ -250,7 +252,7 @@ const PAINT = /^(background|border|box-shadow|color|outline)/;
 
 // Between lines that move equally little, suspect the ones that cause this kind of trouble as a side effect.
 const USUAL = {
-  scroll: /^(min-width|width|inline-size|white-space|flex|flex-shrink|flex-basis|flex-wrap|left|right|transform|translate|(margin|padding)(-left|-right|-inline.*)?|grid-template.*|grid-auto.*|gap|column-gap|position|letter-spacing)$/,
+  scroll: /^(min-width|width|inline-size|white-space|flex|flex-shrink|flex-basis|flex-wrap|left|right|transform|translate|(margin|padding)(-left|-right|-inline.*)?|grid-template.*|grid-auto.*|gap|column-gap|letter-spacing)$/,
   covered: /^(transform|translate|scale|rotate|filter|backdrop-filter|perspective|will-change|contain|isolation|opacity|mix-blend-mode|clip-path|mask|z-index)$/,
 };
 USUAL.sticksOut = USUAL.scroll;

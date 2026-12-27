@@ -148,6 +148,81 @@ checks['the copied fix is the fix on screen'] = async (p) => {
   const copied = await p.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /^\/\* \.signup__field, line 178 of style\.css\. Replaces min-width: 460px; \*\/\nmin-width: min\(460px, 100%\);$/);
 };
+const own = async (p, html, css) => { await start(p); await p.click('#open-own'); await p.fill('#own-html', `<!doctype html>${html}`); await p.fill('#own-css', css); await p.click('#own-go'); await p.waitForFunction(() => !document.querySelector('#own').open); };
+checks['a fix never unsticks a sticky header'] = async (p) => {
+  await own(p, '<header><ul class="menu"><li>One<li>Two</ul></header><div class="bar">Bar</div>', 'body{margin:0}header{position:sticky;top:0;height:40px;z-index:1}\n.menu{position:absolute;top:0;margin:0;width:200px;height:200px;z-index:99;background:#fc0}\n.bar{position:relative;z-index:2;height:1500px;background:#ddd}');
+  await p.waitForFunction(() => /ul\.menu is hidden/.test(document.querySelector('#verdict').textContent));
+  const said = await find(p);
+  assert.doesNotMatch(said, /header \{ position: relative/);
+};
+checks['picking with the keyboard'] = async (p) => {
+  await start(p);
+  await p.focus('#point');
+  await p.keyboard.press('Enter');
+  for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowDown');
+  assert.match(await p.innerText('#verdict h2'), /\?$/);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.getAttribute('#point', 'aria-pressed'), 'false');
+  await p.keyboard.press('Enter');
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.getAttribute('#point', 'aria-pressed'), 'false');
+};
+checks['the right pseudo-element is named'] = async (p) => {
+  await own(p, '<p class="t">Hi</p>', '.t{position:relative}.t::before{content:"";position:absolute;width:9px;height:9px}\n.t::after{content:"";position:absolute;left:0;width:700px;height:9px;opacity:0}');
+  await p.waitForFunction(() => /::after of p\.t/.test(document.querySelector('#verdict').textContent));
+  assert.match(await find(p), /width: 700px/);
+};
+// Copies the minimal example and opens it as a page of its own, with and without the line marked as the culprit.
+const example = async (p) => {
+  await p.getByText('Make a minimal example').click();
+  await p.waitForSelector('.repro', { timeout: 30000 });
+  const html = await p.locator('.repro').textContent();
+  const q = await p.context().newPage();
+  await q.setViewportSize({ width: 390, height: 780 });
+  const see = async (h, fn) => { await q.setContent(h); return q.evaluate(fn); };
+  return { html, see, fixed: html.replace(/^.*\/\* the culprit \*\/$/gm, '') };
+};
+checks['minimal example: the menu comes to the front in place'] = async (p) => {
+  await start(p, 'covered');
+  await find(p);
+  const { html, see, fixed } = await example(p);
+  const top = () => { const m = document.querySelector('ul'), r = m.getBoundingClientRect(); const e = document.elementFromPoint(r.left + 30, r.top + r.height / 2); return { front: !!e && m.contains(e), y: r.top }; };
+  const a = await see(html, top), b = await see(fixed, top);
+  assert.match(html, /z-index: 9999/);
+  assert.equal(a.front, false);
+  assert.equal(b.front, true);
+  assert.ok(Math.abs(a.y - b.y) < 3 && b.y < 400, JSON.stringify([a, b]));
+};
+const wide = () => document.documentElement.scrollWidth > innerWidth;
+checks['minimal example: every sample loses the bug with the line'] = async (p) => {
+  for (const id of ['scroll', 'sticky', 'twice', 'ghost']) {
+    await p.goto('about:blank');
+    await start(p, id);
+    await find(p);
+    const { html, see, fixed } = await example(p);
+    if (id === 'sticky') { assert.match(html, /the culprit/); continue; }
+    assert.equal(await see(html, wide), true, id);
+    assert.equal(await see(fixed, wide), false, id);
+  }
+};
+checks['minimal example: style in the body, scripts in strings'] = async (p) => {
+  await own(p, '<div class="a">wide</div><style>.a{width:700px}</style>', '.a::after { content: "</style><script>document.title=1</script>" }');
+  await find(p);
+  const { html, see, fixed } = await example(p);
+  assert.equal(html.match(/width: ?700px/g).length, 1);
+  assert.equal(await see(fixed, wide), false);
+  assert.equal(await see(html, () => document.title), '');
+};
+checks['minimal example: after keeping a fix in a style attribute'] = async (p) => {
+  await own(p, '<div style="width: 900px">inline wide</div><div class="b">second wide</div>', '.b { width: 800px; }');
+  assert.match(await find(p), /style attribute/);
+  await p.getByText('Keep the fix and look again').click();
+  assert.match(await find(p), /800px/);
+  const { see, fixed, html } = await example(p);
+  assert.equal(await see(html, wide), true);
+  assert.equal(await see(fixed, wide), false);
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));

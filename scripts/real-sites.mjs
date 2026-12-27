@@ -38,6 +38,7 @@ const rows = await Promise.all(SITES.map(async ([site, width]) => {
       await tab.waitForFunction(() => /Found it|No .*line is|A line is|Out of|stopped/.test(document.querySelector('#verdict h2').textContent), null, { timeout: 40000 });
       row.seconds = +((Date.now() - t) / 1000).toFixed(1);
       await tab.waitForFunction(() => document.querySelector('.proof.ok'), null, { timeout: 5000 });
+      await tab.waitForTimeout(500); // the switch slides
       row.line = `${await tab.innerText('.guilty code')} in ${(await tab.innerText('.guilty .where')).replace(/\s+/g, ' ')}`;
       row.fix = (await tab.locator('.fix .plus').count()) ? (await tab.locator('.fix .plus').first().innerText()).replace(/^\+ /, '') : null;
       row.after = await tab.innerText('.proof');

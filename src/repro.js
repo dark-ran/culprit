@@ -9,16 +9,24 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
   const search = new Search(live, { type: symptom.type, el, near: live.doc.body.getElementsByTagName('*')[nearPath] });
   search.before = await search.test(new Set());
   search.seen = !!el && isVisible(el);
-  const mine = guilty.map((g) => live.decls.find((d) => d.sheet === g.sheet && d.start === g.start));
+  const mine = guilty.map((g) => live.decls.find((d) => d.start === g.start && !d.inline === !g.inline && (d.inline ? order(d.inline) === order(g.inline) : d.sheet === g.sheet)));
   if (!search.before.broken || mine.includes(undefined)) return null;
   search.patience = 20000;
   let keep = live.decls;
+  // Where the element is on the page. If the guilty line doesn't move it here, it must not move it in the small page either.
+  const place = () => { const r = el.getBoundingClientRect(); return [r.left + live.win.scrollX, r.top + live.win.scrollY]; };
+  const near = (a, b) => Math.abs(a[0] - b[0]) < 3 && Math.abs(a[1] - b[1]) < 3;
+  const watch = symptom.type === 'covered';
+  let stays = false;
   const shows = async (lines = keep) => {
     const others = new Set(live.decls.filter((d) => !lines.includes(d)));
     const without = new Set([...others, ...mine]);
     const m = await search.test(others);
-    return m.broken && search.same(m) && search.fixes(without);
+    if (!m.broken || !search.same(m)) return false;
+    const was = watch && place();
+    return (await search.fixes(without)) && (!stays || near(was, place()));
   };
+  if (watch) { const was = place(); await search.test(new Set(mine)); stays = near(was, place()); }
   // Take elements out one at a time, outermost first, and put back the ones the bug needs.
   if (symptom.type === 'sticky') { // one tall block can stand in for everything that made the page long
     const tall = live.doc.createElement('div');
@@ -46,7 +54,7 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
   };
   if (!(await shows())) return null;
   await visit(live.doc.body); // with the page small, every test after this is quick
-  keep = await search.repro(mine);
+  keep = await search.repro(mine, (lines) => shows(live.decls.filter((d) => lines.includes(d))));
   if (!(await shows())) return null;
   try {
     search.tests = search.spent = 0;
@@ -70,17 +78,23 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
   // A registered custom property has a starting value that the kept lines may rely on.
   const registered = new Map(live.sheets.flatMap((s) => [...s.css.matchAll(/@property\s+(--[\w-]+)\s*\{[^}]*\}/g)].map((m) => [m[1], m[0]])));
   for (const [name, rule] of registered) if (css.includes(`var(${name}`)) css = `${rule}\n${css}`;
-  const body = tidy(live.doc.body);
-  const html = `<!doctype html>\n<meta name="viewport" content="width=device-width">\n<style>\n${css}</style>\n${body}\n`;
+  css = css.replace(/<\/(?=style)/gi, '<\\/'); // a string in the CSS must not be able to end the style element
+  for (const e of live.doc.body.querySelectorAll('style')) e.remove(); // what they held is in `css`
+  const at = el ? order(el) : -1;
+  const inline = mine.filter((d) => d.inline).map((d) => `<!-- the culprit: ${text(d).replace(/--/g, '- -')} in a style attribute -->\n`).join('');
+  const body = inline + tidy(live.doc.body);
+  const html = `<!doctype html>\n<meta name="viewport" content="width=device-width">\n${css ? `<style>\n${css}</style>\n` : ''}${body}\n`;
 
   // Load the result from scratch and measure it, so what gets copied is known to work.
-  const again = await new LivePage(frame).load({ html: html.replace(/<style>[\s\S]*?<\/style>/, '<style data-culprit-sheet="0"></style>'), sheets: [{ name: 'repro', css }] });
-  const all = [...again.doc.body.getElementsByTagName('*')];
-  const at = el ? [...live.doc.body.getElementsByTagName('*')].indexOf(el) : -1;
-  const ok = SYMPTOMS[symptom.type].measure(again.doc, el ? all[at] : null).broken;
+  const broken = async (sheet) => {
+    const again = await new LivePage(frame).load({ html: html.replace(/<style>[\s\S]*?<\/style>/, '<style data-culprit-sheet="0"></style>'), sheets: css ? [{ name: 'repro', css: sheet }] : [] });
+    return SYMPTOMS[symptom.type].measure(again.doc, el ? again.doc.body.getElementsByTagName('*')[at] : null).broken;
+  };
+  const ok = (await broken(css)) && (inline || !(await broken(css.replace(/^.*\/\* the culprit \*\/$/gm, ''))));
   return ok ? { html, lines: html.trim().split('\n').length } : null;
 }
 
+const order = (e) => [...e.ownerDocument.body.getElementsByTagName('*')].indexOf(e);
 const text = (d) => `${d.prop}: ${d.value}${d.important ? ' !important' : ''};`;
 
 function write(decls, guilty) {

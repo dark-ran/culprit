@@ -15,7 +15,7 @@ Culprit does that for you, in a real browser, and tells you:
 - **a gentler fix than deleting it**, when there is one, tested at a phone and a desktop width before you see it
 - **the same bug as a tiny page**, ready to paste into a bug report
 
-It is for anyone who writes CSS, and most of all for people still learning it. The question "why doesn't `position: sticky` work" has [more than 500 votes](https://stackoverflow.com/questions/43707076) on Stack Overflow.
+It is for anyone who writes CSS, and most of all for people still learning it. On Stack Overflow, [How does the "position: sticky;" property work?](https://stackoverflow.com/questions/43707076), asked by someone whose header didn't stick, has more than 500 votes.
 
 ## Use it
 
@@ -55,7 +55,7 @@ Three tests: bugs people asked about, bugs on live sites, and bugs planted by a 
 
 For example, [z-index not working with fixed positioning](https://stackoverflow.com/questions/5218927) (535 votes): the element has a `z-index` but no `position`, so the number does nothing. [100% wide textarea](https://stackoverflow.com/questions/271067) (486 votes): `box-sizing: border-box`. [Child overflowing its flex parent](https://stackoverflow.com/questions/43809612) (113 votes): `min-width: 0`.
 
-The first run was worse. It blamed a background colour for the 535-vote question. Those mistakes were fixed in Culprit, so read this as "what it handles now", not as a blind test. Questions about other things, such as sticking to the left edge, were left out. Results are in [`bench/stackoverflow.json`](bench/stackoverflow.json).
+The first run was worse. It blamed a background colour for the 535-vote question. Those mistakes were fixed in Culprit, so read this as "what it handles now", not as a blind test. Questions about other things, such as sticking to the left edge, were left out. The questions were picked by hand. Results are in [`bench/stackoverflow.json`](bench/stackoverflow.json).
 
 ### On planted bugs
 
@@ -77,18 +77,22 @@ A planted bug is easier than a real one, because there is always one line to fin
 
 `npm run bench:real` opens live home pages and clicks the bookmark on them, the same way you would. These four could be dragged sideways on 27 December 2026:
 
-| Site and window | Too wide by | Lines of CSS | Time | Fix it suggested |
-|---|---|---|---|---|
-| [apache.org](https://www.apache.org), 768px | 293px | 3,653 | 2.0 s | `width: 500px` → `width: min(500px, 100%)` on the search form inside the closed menu |
-| [vuejs.org](https://vuejs.org), 768px | 8px | 3,732 | 8.1 s | `min-width: 0` on `.content`, a flex item |
-| [haskell.org](https://www.haskell.org), 768px | 6px | 2,528 | 1.6 s | `max-width: 100%` on `.container` |
-| [lesscss.org](https://lesscss.org), 768px | 2px | 3,346 | 1.4 s | `max-width: 100%` on `.container` |
+| Site and window | Too wide by | Lines of CSS | Time | Line it named | Fix it suggested |
+|---|---|---|---|---|---|
+| [apache.org](https://www.apache.org), 768px | 293px | 3,653 | 2.0 s | `width: 500px` on the search form inside the closed menu | `width: min(500px, 100%)` |
+| [vuejs.org](https://vuejs.org), 768px | 8px | 3,732 | 8.1 s | `margin-right: 10px` on the search icon | `min-width: 0` on `.content`, the flex item around it |
+| [haskell.org](https://www.haskell.org), 768px | 6px | 2,528 | 1.6 s | `margin-left: auto` on `.container` | `max-width: 100%` on `.container` |
+| [lesscss.org](https://lesscss.org), 768px | 2px | 3,354 | 1.5 s | `width: 750px` on `.container` | `width: min(750px, 100%)` |
 
-Each fix was tested on Culprit's copy of the page, at 768px and at 1280px. The overflow was gone and nothing around the fix moved. The fixes have not been sent to the sites.
+The margins on vuejs.org and haskell.org are not wrong in themselves. They are the last bit that doesn't fit, so Culprit says "this line tips it over" and points at the fix instead.
+
+![Culprit on the Apache home page: a 500px wide search form inside a closed menu](docs/apache.png)
+
+Each fix was tested on Culprit's copy of the page, at 768px and at 1280px. The overflow was gone and nothing around the fix moved. On apache.org the search form is closed at 1280px, so that width still needs a look by hand. The fixes have not been sent to the sites.
 
 It failed on two others that day. elixir-lang.org blocks other tabs, so the page never arrived. On r-project.org the copy did not have the 13px overflow that the real page has. All of it is in [`bench/real-sites.json`](bench/real-sites.json).
 
-The nastiest one comes and goes. Nothing you can see on the [Node.js home page](https://nodejs.org/en) is too wide, but its sponsor logos change order, and with some orders the page slid sideways by 4 to 11px on a phone that day. On later visits it was fine, so it is not in the table. Culprit went through the 4,354 lines of a broken visit and named a line of a tooltip nobody can see, on the logo at the edge. It also cut that page down to a small example that still scrolls.
+The nastiest one comes and goes. Nothing you can see on the [Node.js home page](https://nodejs.org/en) is too wide, but its sponsor logos change order, and with some orders the page slid sideways by a few pixels on a phone that day. When the results file was recorded it was fine, so it is not in the table. The screenshot below is from a broken visit. Culprit went through the 4,354 lines of a broken visit and named a line of a tooltip nobody can see, on the logo at the edge. It also cut that page down to a small example that still scrolls.
 
 ![Culprit on the Node.js home page, naming a line of the hidden tooltip](docs/nodejs.png)
 
@@ -106,7 +110,7 @@ There is nothing to build and nothing to install to use it.
 ```sh
 npm start                 # http://127.0.0.1:4180
 npm test                  # the CSS reader and the shrinking step
-npm install               # Playwright, only for the ones below (they use your installed Chrome)
+npm install               # Playwright, only for the ones below (they use Chrome at /usr/bin/google-chrome, or set CHROME=/path/to/chrome)
 npm run test:browser      # every flow, at six screen sizes
 npm run bench             # planted bugs
 npm run bench:so          # Stack Overflow questions
@@ -131,6 +135,7 @@ Made for SyntaxHacks 2026. The code was written during the hackathon with the he
 - Fonts: [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), SIL Open Font License, texts in [`licenses/`](licenses)
 - Tests: [Playwright](https://playwright.dev) (Apache 2.0)
 - Benchmark pages: free templates by [Start Bootstrap](https://startbootstrap.com) (MIT), downloaded when the benchmark runs and not included here
+- Demo video: the voice is synthetic, [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), voice `af_heart`
 - Method: Andreas Zeller and Ralf Hildebrandt, *Simplifying and Isolating Failure-Inducing Input*, IEEE Transactions on Software Engineering, 2002
 
 The Fernway plant shop is made up. MIT licensed, see [`LICENSE`](LICENSE).
