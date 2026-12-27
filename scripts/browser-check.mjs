@@ -16,17 +16,17 @@ const site = createServer((q, r) => { const css = q.url.endsWith('.css'); r.setH
 
 const checks = {};
 const text = (p) => p.innerText('#verdict');
-const find = async (p) => { await p.click('#go'); await p.waitForFunction(() => /Found it|isn’t to blame|stopped/.test(document.querySelector('#verdict h2')?.textContent), null, { timeout: 15000 }); return text(p); };
+const find = async (p) => { await p.click('#go'); await p.waitForFunction(() => /Found it|No line is|Out of time|stopped/.test(document.querySelector('#verdict h2')?.textContent), null, { timeout: 15000 }); return text(p); };
 const start = async (p, id = '') => { await p.goto(`${BASE}#${id}`); await p.waitForSelector('#go', { timeout: 8000 }); };
 
-const ANSWERS = { scroll: 'min-width: 460px;', sticky: 'overflow-x: hidden;', covered: 'transform: translateZ(0);', twice: 'width: 560px;' };
+const ANSWERS = { scroll: 'min-width: 460px;', sticky: 'overflow-x: hidden;', covered: 'transform: translateZ(0);', twice: 'width: 560px;', ghost: 'white-space: nowrap;' };
 for (const [id, want] of Object.entries(ANSWERS)) checks[`sample ${id}`] = async (p) => {
   await start(p, id);
   assert.match(await find(p), /Found it/);
   assert.equal(await p.locator('.guilty code').first().innerText(), want);
   assert.equal(await p.locator('.guilty').count(), id === 'twice' ? 2 : 1);
-  // The switch really breaks and repairs the page.
-  assert.ok(await p.locator('.proof.ok').count());
+  // Shown broken for a moment, then repaired. After that the switch does it.
+  await p.waitForSelector('.proof.ok');
   await p.click('.switch');
   assert.ok(await p.locator('.proof.bad').count());
   if (id === 'scroll') assert.ok(await p.evaluate(() => { const d = document.querySelector('#frame').contentDocument.documentElement; return d.scrollWidth > d.clientWidth; }));
@@ -40,7 +40,7 @@ for (const [id, want] of Object.entries(ANSWERS)) checks[`sample ${id}`] = async
 };
 checks['sample markup'] = async (p) => {
   await start(p, 'markup');
-  assert.match(await find(p), /isn’t to blame[\s\S]*overflow-wrap: anywhere/);
+  assert.match(await find(p), /No line is to blame[\s\S]*overflow-wrap: anywhere/);
   await p.getByText('Keep the fix and look again').click();
   assert.match(await text(p), /Fixed/);
 };
@@ -103,11 +103,57 @@ checks['the bookmark, from another site'] = async (p) => {
   assert.ok(!(await tab.evaluate(() => document.querySelector('#frame').contentDocument.documentElement.outerHTML)).includes('secret-typed'));
   assert.match(await find(tab), /min-width: 1700px;[\s\S]*line 4/);
 };
+checks['the bookmark keeps the window size'] = async (p) => {
+  await p.setViewportSize({ width: 1100, height: 700 });
+  await p.goto('http://127.0.0.1:4185/');
+  const [tab] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(`(${grab})(${JSON.stringify(BASE)})`)]);
+  await tab.waitForSelector('#go');
+  assert.equal(await tab.locator('#widths [aria-pressed="true"]').innerText(), '1100px');
+};
+checks['a page that never arrives'] = async (p) => {
+  await p.goto(`${BASE}#grab`);
+  await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));
+};
+checks['embedded pages, imports and buttons'] = async (p) => {
+  await p.route('https://css.test/**', (r) => r.fulfill({ contentType: 'text/css', headers: { 'access-control-allow-origin': '*' }, body: '.x { width: 700px; }' }));
+  await start(p);
+  const load = async (html, css) => { const n = await p.innerText('#verdict'); await p.click('#open-own'); await p.fill('#own-html', html); await p.fill('#own-css', css); await p.click('#own-go'); await p.waitForFunction((x) => document.querySelector('#verdict').innerText !== x, n); await p.waitForSelector('#go'); return find(p); };
+  assert.match(await load('<iframe width="560" src="https://example.com"></iframe>', 'body { margin: 0; }'), /max-width: 100%/);
+  assert.match(await load('<div class="x">x</div>', '@import url("https://css.test/a;b.css");\nbody { margin: 0; }'), /width: 700px/);
+};
+checks['the search itself, on tiny pages'] = async (p) => {
+  await p.goto(BASE);
+  const got = await p.evaluate(async () => {
+    const at = (x) => new URL(x, location.href).href;
+    const [{ readPage, LivePage }, { Search }, { detect, complaints }] = await Promise.all(['src/page.js', 'src/engine.js', 'src/symptoms.js'].map((x) => import(at(x))));
+    const frame = Object.assign(document.createElement('iframe'), { sandbox: 'allow-same-origin', style: 'position:fixed;width:390px;height:700px' });
+    document.body.append(frame);
+    const run = async (html, css, pick, limit = Infinity) => {
+      const live = await new LivePage(frame).load(readPage(html, css));
+      const s = new Search(live, pick ? complaints(live.doc.querySelector(pick))[0] : detect(live.doc)[0]);
+      const test = s.test.bind(s);
+      let n = 0;
+      s.test = (...a) => { if (++n > limit) throw new Error('limit'); return test(...a); };
+      const r = await s.run();
+      return [r.status, ...(r.answers[0]?.set.map((d) => d.prop) || [])].join(' ');
+    };
+    const wide = ['<div class="a">x</div><div class="b">y</div>', 'body{margin:0}.a{width:800px}.b{min-width:800px}'];
+    return {
+      twoBoxes: await run(...wide),
+      outOfTime: await run(...wide, null, 4),
+      image: await run('<img width="900" height="20">', 'body{margin:0}'),
+      stretched: await run('<div class="w"><div class="c">Hi <b>there</b></div><p>text</p></div>', '.w{display:grid}.c{min-width:620px}'),
+      layers: await run('<div class="h"><ul class="m"><li>One</li></ul></div><div class="n">Next</div>', '.h{filter:blur(0);height:20px}.m{position:absolute;margin:0;top:10px;z-index:9;background:#fff}.n{position:relative;z-index:1;height:200px;background:#eee}', '.m'),
+    };
+  });
+  assert.deepEqual(got, { twoBoxes: 'found width min-width', outOfTime: 'capped', image: 'markup', stretched: 'found min-width', layers: 'found filter' });
+};
 checks['keyboard only'] = async (p) => {
   await start(p, 'sticky');
   await p.focus('#go');
   await p.keyboard.press('Enter');
   await p.waitForSelector('.switch', { timeout: 15000 });
+  await p.waitForSelector('.switch[aria-checked="false"]');
   await p.focus('.switch');
   await p.keyboard.press('Space');
   assert.equal(await p.getAttribute('.switch', 'aria-checked'), 'true');

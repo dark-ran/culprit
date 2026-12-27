@@ -30,9 +30,9 @@
   <section class="view" aria-label="The page">
     <div class="view__bar">
       <div class="widths" id="widths" role="group" aria-label="Screen width">
-        <button type="button" data-w="390">Phone</button><button type="button" data-w="768">Tablet</button><button type="button" data-w="1280">Desktop</button>
+        <button type="button" data-w="390">Phone</button><button type="button" data-w="768">Tablet</button><button type="button" data-w="1280">Desktop</button><button type="button" data-w="custom" hidden></button>
       </div>
-      <button class="link" id="point" type="button" aria-pressed="false">Point at it</button>
+      <button class="link" id="point" type="button" aria-pressed="false">Pick an element</button>
     </div>
     <div class="stage" id="stage">
       <div class="stage__fit" id="fit">
@@ -62,8 +62,8 @@
   <form method="dialog" class="own">
     <div class="own__head"><h2 id="own-title">Use your own page</h2><button class="link" value="close">Close</button></div>
     <div class="own__grab">
-      <p><strong>From any live site.</strong> Drag this button to your bookmarks bar, open the broken page, and click it there. Culprit opens with a copy of the page as it looks right then.</p>
-      <a class="button button--solid" id="bookmark" draggable="true">Find the culprit</a>
+      <p><strong>From a live site.</strong> Drag this button to your bookmarks bar, open the broken page, and click it there. Culprit opens with a copy of the page as it looks right then.</p>
+      <a class="button button--solid" id="bookmark" draggable="true">Send to Culprit</a>
     </div>
     <p class="own__or"><strong>Or paste it.</strong> You can also drop .html and .css files anywhere on this page.</p>
     <div class="own__fields">

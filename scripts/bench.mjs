@@ -74,6 +74,7 @@ async function plant({ p, each, seed }) {
   const PLANTS = {
     scroll: ['width: 820px', 'min-width: 640px', 'margin-right: -240px', 'padding-left: 460px', 'width: 130vw', 'margin-left: 300px', 'min-width: 110%', 'flex: 0 0 700px', 'letter-spacing: 60px', 'white-space: nowrap'],
     missing: ['opacity: 0', 'visibility: hidden', 'display: none', 'max-height: 0; overflow: hidden', 'position: absolute; left: -9999px', 'transform: scale(0)', 'clip-path: inset(100%)'],
+    covered: ['transform: translateZ(0)', 'opacity: 0.99', 'filter: brightness(1)', 'will-change: transform', 'isolation: isolate', 'position: relative; z-index: 0'],
     sticky: ['overflow: hidden', 'overflow-x: hidden', 'overflow-y: auto', 'overflow-x: clip; overflow-y: hidden'],
   };
   const live = new LivePage(frame);
@@ -86,7 +87,7 @@ async function plant({ p, each, seed }) {
   }).filter((r) => r.els.length && r.els.length < 12);
   const out = [];
   for (let tries = 0; out.length < each && tries < each * 25; tries++) {
-    const type = pick(cleanScroll ? ['scroll', 'missing', 'sticky'] : ['missing', 'sticky']);
+    const type = pick(cleanScroll ? ['scroll', 'missing', 'sticky', 'covered'] : ['missing', 'sticky', 'covered']);
     const rule = pick(rules);
     const text = pick(PLANTS[type]);
     const path = pick(rule.els);
@@ -98,6 +99,17 @@ async function plant({ p, each, seed }) {
     const h = bug.doc.body.querySelectorAll('*')[path];
     let symptom;
     if (type === 'scroll') symptom = detect(bug.doc).find((d) => d.type === 'scroll');
+    else if (type === 'covered') {
+      // A drop-down inside the element, and a positioned box after it. Fine until something on the way up starts a stacking context.
+      if (/^(img|input|br|hr|svg|path)$/.test(h.localName)) continue;
+      const menu = bug.doc.createElement('ul'), next = bug.doc.createElement('section');
+      menu.setAttribute('style', 'position:absolute;z-index:9999;width:180px;height:120px;margin:0;background:#fff');
+      menu.innerHTML = '<li>One</li><li>Two</li>';
+      next.setAttribute('style', 'position:relative;z-index:1;height:300px;background:#ddd');
+      h.append(menu);
+      h.after(next);
+      symptom = complaints(menu).find((c) => c.type === type);
+    }
     else {
       const inside = [...h.querySelectorAll('h1,h2,h3,p,a,button,img')];
       const el = inside.length ? pick(inside) : h;

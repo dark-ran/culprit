@@ -9,10 +9,12 @@ export function readPage(html, css = '', cssName = 'style.css') {
   const notes = [];
   const scripts = doc.querySelectorAll('script');
   if (scripts.length) notes.push(`${scripts.length} script${scripts.length > 1 ? 's were' : ' was'} left out. Culprit tests the HTML as written.`);
-  doc.querySelectorAll('script, noscript, iframe, object, embed, frame, meta[http-equiv], link[rel~="preload"], link[rel~="modulepreload"]').forEach((e) => e.remove());
+  doc.querySelectorAll('script, noscript, frame, meta[http-equiv], link[rel~="preload"], link[rel~="modulepreload"]').forEach((e) => e.remove());
   for (const el of doc.querySelectorAll('*')) for (const a of [...el.attributes]) {
     if (/^on/i.test(a.name) || (/^(href|src|action|formaction|xlink:href)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name);
   }
+  // Embedded pages stay as empty boxes: their size can be the whole problem, their contents never are.
+  for (const el of doc.querySelectorAll('iframe, embed, object')) for (const a of ['src', 'srcdoc', 'data']) el.removeAttribute(a);
   const sheets = [];
   const links = [];
   let count = 0;
@@ -49,13 +51,41 @@ export async function loadLinks(page, fetcher = fetch) {
       if (!/^https?:$/.test(url.protocol)) throw 0;
       const res = await fetcher(url, { signal: AbortSignal.timeout(8000), credentials: 'omit' });
       if (!res.ok) throw 0;
-      page.sheets[sheet].css = (await res.text()).replace(/url\(\s*(["']?)(?!data:|https?:|\/\/|#)([^"')]+)\1\s*\)/gi, (_, q, u) => `url(${q}${new URL(u, url)}${q})`);
+      page.sheets[sheet].css = absolute(await res.text(), url);
+      page.sheets[sheet].base = url.href;
     } catch {
       page.notes.push(`Could not read ${href}. Paste its contents into the CSS box.`);
     }
   }));
+  await loadImports(page, fetcher);
   return page;
 }
+
+// Pulls in stylesheets that are loaded with @import, so that their lines can be switched off too.
+export async function loadImports(page, fetcher = fetch) {
+  const read = async (css, base, depth) => {
+    const parts = [];
+    const rest = css.replace(/^((?:\s|\/\*[\s\S]*?\*\/|@charset[^;]*;|@layer[^;{]*;)*)@import\s+(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)|"([^"]*)"|'([^']*)')([^;]*);/i, (_, before, a, b, c, d, e, media) => { parts.push({ href: a || b || c || d || e, media: media.trim() }); return before; });
+    if (!parts.length) return css;
+    const [{ href, media }] = parts;
+    const after = await read(rest, base, depth);
+    try {
+      if (depth > 3 || /layer|supports/i.test(media)) throw 0;
+      const url = new URL(href, base);
+      const res = await fetcher(url, { signal: AbortSignal.timeout(8000), credentials: 'omit' });
+      if (!res.ok) throw 0;
+      const got = await read(absolute(await res.text(), url), url, depth + 1);
+      return `${media ? `@media ${media} {\n${got}\n}` : got}\n${after}`;
+    } catch {
+      page.notes.push(`Could not read ${href}, which is loaded with @import, so it was left out.`);
+      return after;
+    }
+  };
+  await Promise.all(page.sheets.map(async (s) => { s.css = await read(s.css, s.base, 0); }));
+  return page;
+}
+
+const absolute = (css, base) => css.replace(/url\(\s*(["']?)(?!data:|https?:|\/\/|#)([^"')]+)\1\s*\)/gi, (_, q, u) => `url(${q}${new URL(u, base)}${q})`);
 
 export class LivePage {
   constructor(frame) { this.frame = frame; }
@@ -72,7 +102,7 @@ export class LivePage {
       const el = this.doc.querySelector(`style[data-culprit-sheet="${i}"]`);
       if (s.media) el.media = s.media;
       const css = spread(s.css);
-      return { name: css === s.css ? s.name : `${s.name} (spread out)`, css, set: (t) => { el.textContent = t; } };
+      return { name: css === s.css ? s.name : `${s.name} (unminified)`, css, set: (t) => { el.textContent = t; } };
     });
     // Each style="" attribute is a one-rule stylesheet of its own.
     for (const el of this.doc.body.querySelectorAll('[style]')) {
@@ -157,11 +187,12 @@ export class LivePage {
   }
 }
 
-// scrollIntoView also scrolls the page the frame sits in. This one leaves that where it was.
+// scrollIntoView also scrolls everything the frame sits in. This one leaves that where it was.
 export function bring(el) {
-  const y = window.scrollY;
+  const around = [];
+  for (let p = el.ownerDocument.defaultView.frameElement; p; p = p.parentElement) around.push([p, p.scrollLeft, p.scrollTop]);
   el.scrollIntoView({ block: 'center', inline: 'nearest' });
-  if (window.scrollY !== y) window.scrollTo(window.scrollX, y);
+  for (const [p, x, y] of around) if (p.scrollLeft !== x || p.scrollTop !== y) p.scrollTo(x, y);
 }
 
 export function describe(el) {

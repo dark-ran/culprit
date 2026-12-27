@@ -30,6 +30,7 @@ export function why(d, type, name) {
   // scroll, sticksOut
   if (/^min-(width|inline-size)$/.test(p)) return `min-width always wins over width and max-width, so ${d.selector} stays ${v} wide even when there is less room.`;
   if (/^(width|inline-size|flex-basis)$/.test(p) && /\d/.test(v)) return /vw/.test(v) ? `${v} is measured from the whole window and ignores the padding and margins around ${d.selector}.` : `${d.selector} is ${v} wide no matter how narrow the screen is.`;
+  if (/max-content/.test(v)) return 'max-content makes the box as wide as its text on one single line, however long that is.';
   if (p === 'white-space') return 'The text is not allowed to wrap, so its box grows as long as the text.';
   if (/^grid/.test(p)) return 'These columns have a minimum width that adds up to more than the space there is.';
   if (/^flex/.test(p)) return 'The items are not allowed to shrink or wrap when the row runs out of room.';

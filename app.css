@@ -33,7 +33,7 @@ button, textarea, select { font: inherit; color: inherit; }
 
 .desk { flex: 1; display: grid; grid-template-columns: minmax(340px, 5fr) minmax(0, 8fr); min-height: 0; }
 .view { display: flex; flex-direction: column; background: var(--wash); border-right: 1px solid var(--line); min-width: 0; }
-.view__bar button { white-space: nowrap; }
+.view__bar button, .widths { white-space: nowrap; }
 .view__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; }
 .widths button { min-height: 34px; border: 0; padding: 4px 10px; border-radius: 6px; background: none; font-size: 15px; color: var(--soft); cursor: pointer; }
 .widths button[aria-pressed="true"] { background: var(--paper); color: var(--ink); font-weight: 600; }
@@ -75,13 +75,16 @@ button, textarea, select { font: inherit; color: inherit; }
 .switch i::after { content: ""; position: absolute; top: 3px; left: 23px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left 0.15s; }
 .switch[aria-checked="false"] i { background: var(--fixed); }
 .switch[aria-checked="false"] i::after { left: 3px; }
-.switch em { font-style: normal; min-width: 4.2ch; text-align: left; }
+.switch em { font-style: normal; min-width: 9ch; text-align: left; }
 .proof { font-weight: 600; }
 .proof.ok { color: var(--fixed); }
 .proof.bad { color: var(--guilty); }
 details { margin-top: 12px; }
 summary { cursor: pointer; font-weight: 600; min-height: 28px; }
-.diff { margin-top: 8px; font: 15px/1.6 var(--mono); }
+.fix { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.fix .diff { flex: 1; min-width: 0; }
+.fix .button { flex: none; }
+.diff { font: 15px/1.6 var(--mono); }
 .diff div { padding: 0 10px; overflow-wrap: anywhere; }
 .diff .minus { background: #fbe4e8; }
 .diff .plus { background: #ddf3e7; }
@@ -128,7 +131,7 @@ textarea { width: 100%; height: 220px; padding: 10px 12px; border: 1px solid var
   body { height: 100dvh; }
   .stage { flex: 1; height: auto; min-height: 0; }
   .case { overflow: hidden; }
-  .verdict { max-height: 62%; overflow: auto; flex: none; }
+  .verdict { max-height: 66%; overflow: auto; flex: none; }
   .source { min-height: 0; }
   .code, .map, .source__body { height: auto; }
   .map { align-self: stretch; }
@@ -138,7 +141,7 @@ textarea { width: 100%; height: 220px; padding: 10px 12px; border: 1px solid var
   .top__line { order: 3; flex-basis: 100%; }
   .pick { padding: 0 16px 12px; }
   .pick__label { flex-basis: 100%; }
-  .pick__list { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; }
+  .pick__list { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #0000, #000 16px calc(100% - 28px), #0000); mask-image: linear-gradient(90deg, #0000, #000 16px calc(100% - 28px), #0000); }
   .pick__list button { white-space: nowrap; min-height: 44px; }
   .button, .widths button, .link { min-height: 44px; }
   .desk { display: flex; flex-direction: column; }
@@ -147,10 +150,12 @@ textarea { width: 100%; height: 220px; padding: 10px 12px; border: 1px solid var
   .stage { height: clamp(170px, 36dvh, 360px); }
   .verdict { padding: 16px; min-height: 0; }
   .verdict h2 { font-size: 23px; }
+  .fix { flex-wrap: wrap; }
+  .fix .diff { flex-basis: 100%; }
   .guilty { grid-template-columns: minmax(0, 1fr) auto; }
   .guilty code { font-size: 16px; }
-  .guilty .where { grid-column: 1; }
-  .switch { grid-column: 2; }
+  .guilty .where { grid-column: 1 / 3; }
+  .switch { grid-column: 1 / 3; grid-row: auto; justify-self: start; }
   .row { grid-template-columns: 44px minmax(0, 1fr); }
   .row > span { padding-right: 10px; }
   .source__bar { padding: 8px 16px; }
@@ -158,8 +163,8 @@ textarea { width: 100%; height: 220px; padding: 10px 12px; border: 1px solid var
   .own__grab { flex-direction: column; align-items: start; }
   textarea { height: 140px; }
 }
-@media (min-width: 601px) and (max-width: 900px) { .pick__list { flex-wrap: wrap; } }
-@media (max-width: 350px) { .widths button { padding: 4px 7px; } }
+@media (min-width: 601px) and (max-width: 900px) { .pick__list { flex-wrap: wrap; mask-image: none; -webkit-mask-image: none; } }
+@media (max-width: 350px) { .widths button, #point { padding: 4px 6px; font-size: 14px; } .view__bar { gap: 4px; padding: 2px 10px; } }
 @media (max-width: 900px) and (max-height: 740px) {
   .top { padding-top: 10px; }
   .top h1 { font-size: 22px; }

@@ -98,10 +98,15 @@ export class Search {
     this.ms = this.spent;
     this.tests = this.spent = 0; // judging what was found gets its own allowance
     const ranked = [];
-    for (const set of answers.slice(0, 40)) ranked.push({ set, ...(await this.judge(new Set(set))) });
+    try {
+      for (const set of answers.slice(0, 40)) ranked.push({ set, ...(await this.judge(new Set(set))) });
+    } catch (e) {
+      if (e.message !== 'limit') throw e;
+      capped = true; // what has been judged so far still counts
+    }
     ranked.sort((a, b) => a.set.length - b.set.length || a.moved - b.moved || usual(this.symptom.type, a.set[0]) - usual(this.symptom.type, b.set[0]) || a.shift - b.shift);
     this.live.apply(new Set());
-    return { status: ranked.length ? 'found' : 'markup', survivors, answers: ranked, tests: this.searchTests, before: full, capped };
+    return { status: ranked.length ? 'found' : capped ? 'capped' : 'markup', survivors, answers: ranked, tests: this.searchTests, before: full, capped };
   }
 
   async accuse(survivors) {
@@ -125,16 +130,18 @@ export class Search {
     return found;
   }
 
-  // How much else moves when this change is made, here and at the other screen size. The guilty line should move little.
+  // How much else moves when this change is made, here and at the other screen size, and whether the page is all right there too.
+  // The guilty line should move little.
   async judge(off, swap, extra) {
     const after = await this.test(off, swap, extra);
     const here = this.compare(this.boxes, this.live.boxes());
     const away = this.live.at(this.awayWidth, () => {
       const now = this.live.boxes();
+      const fine = !SYMPTOMS[this.symptom.type].measure(this.live.doc, this.symptom.el).broken;
       this.live.apply(new Set());
-      return this.compare(this.live.boxes(), now);
+      return { fine, ...this.compare(this.live.boxes(), now) };
     });
-    return { after, moved: here.moved + away.moved, movedHere: here.moved, movedAway: away.moved, shift: here.shift + away.shift };
+    return { after, moved: new Set([...here.moved, ...away.moved]).size, fineAway: away.fine, shift: here.shift + away.shift };
   }
 
   get awayWidth() { return this.live.frameWidth >= 800 ? 390 : 1280; }
@@ -142,13 +149,14 @@ export class Search {
   compare(before, now) {
     const el = this.symptom.el || this.symptom.near;
     const all = this.live.doc.body.getElementsByTagName('*');
-    let moved = 0, shift = 0;
+    const moved = [];
+    let shift = 0;
     now.forEach((b, i) => {
       const a = before[i];
       const d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]);
       if (d <= 1.5) return;
       shift += d;
-      if (!el || !(el === all[i] || el.contains(all[i]) || all[i].contains(el))) moved++;
+      if (!el || !(el === all[i] || el.contains(all[i]) || all[i].contains(el))) moved.push(i);
     });
     return { moved, shift };
   }
@@ -188,11 +196,14 @@ export class Search {
       for (let e = el, up = 0; e && e !== this.live.doc.body && up < 5; e = e.parentElement, up++) for (const text of additions(type, !answer)) tries.push({ extra: `${selectorFor(e)} { ${text}; }` });
     }
     this.tests = this.spent = 0;
-    for (const t of tries) {
-      const off = new Set(t.swap ? [d] : []);
-      if (!(await this.fixes(off, t.swap, t.extra))) continue;
-      out.push({ ...t, ...(await this.judge(off, t.swap, t.extra)) });
-    }
+    try {
+      for (const t of tries) {
+        const off = new Set(t.swap ? [d] : []);
+        if (!(await this.fixes(off, t.swap, t.extra))) continue;
+        const r = await this.judge(off, t.swap, t.extra);
+        if (r.fineAway || !answer?.fineAway) out.push({ ...t, ...r }); // never offer an edit that is worse than deleting the line
+      }
+    } catch (e) { if (e.message !== 'limit') throw e; }
     // Changing the guilty line beats adding a new one, and hiding the overflow comes last.
     const kind = (r) => (r.swap ? 0 : /overflow-x/.test(r.extra) ? 2 : 1);
     out.sort((a, b) => kind(a) - kind(b) || a.moved - b.moved || a.shift - b.shift);
@@ -223,6 +234,7 @@ function swaps(d, type) {
   if (type === 'scroll' || type === 'sticksOut') {
     if (d.prop === 'min-width') out.push(`min-width: min(${v}, 100%)`, `box-sizing: border-box; min-width: min(${v}, 100%)`);
     if (/^(width|inline-size)$/.test(d.prop) && /\d/.test(v)) out.push(`max-width: ${v}`, `width: min(${v}, 100%)`, 'width: 100%');
+    if (/max-content/.test(v)) out.push(`${d.prop}: ${v.replace(/max-content/g, 'fit-content')}`);
     if (d.prop === 'white-space') out.push('white-space: normal');
     if (/^grid-template(-columns)?$/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/(^|[\s,(])(\d*\.?\d+fr)/g, '$1minmax(0, $2)')}`, `${d.prop}: ${v.replace(/minmax\(\s*([\d.]+\w+)\s*,/g, 'minmax(min($1, 100%),')}`);
     if (d.prop === 'flex-shrink' || d.prop === 'flex') out.push('flex: 0 1 auto');
@@ -236,7 +248,7 @@ function swaps(d, type) {
 
 function additions(type, last) {
   // A scroll area only hides the problem, so it is offered only when there is no line to blame.
-  if (type === 'scroll' || type === 'sticksOut') return ['overflow-wrap: anywhere', 'max-width: 100%', 'min-width: 0', 'flex-wrap: wrap', ...(last ? ['overflow-x: auto'] : [])];
+  if (type === 'scroll' || type === 'sticksOut') return ['overflow-wrap: anywhere', 'max-width: 100%', 'max-width: 100%; box-sizing: border-box', 'min-width: 0', 'flex-wrap: wrap', ...(last ? ['overflow-x: auto'] : [])];
   if (type === 'sticky') return ['top: 0', 'align-self: start'];
   if (type === 'covered') return ['position: relative; z-index: 1', 'position: relative; z-index: 1000'];
   return [];

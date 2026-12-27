@@ -5,7 +5,7 @@ export function grab(HOME) {
   const abs = (css, base) => css.replace(/url\(\s*(["']?)(?!data:|blob:|#)([^"')]+)\1\s*\)/gi, (m, q, u) => { try { return `url(${q}${new URL(u, base).href}${q})`; } catch { return m; } });
   const read = async (s) => {
     const name = s.href ? s.href.split(/[?#]/)[0].split('/').pop() : '';
-    if (s.href) { try { const r = await fetch(s.href); if (r.ok) return { name, css: abs(await r.text(), s.href) }; } catch { /* not allowed, use the parsed rules */ } }
+    if (s.href) { try { const r = await fetch(s.href); if (r.ok) return { name, base: s.href, css: abs(await r.text(), s.href) }; } catch { /* not allowed, use the parsed rules */ } }
     try { return { name, css: abs([...s.cssRules].map((r) => r.cssText).join('\n'), s.href || location.href) }; } catch { return { name, missing: s.href }; }
   };
   if (!w) { alert('Culprit: please allow pop-ups for this page and click the bookmark again.'); return; }
@@ -14,8 +14,9 @@ export function grab(HOME) {
     const sheets = [...document.styleSheets, ...(document.adoptedStyleSheets || [])].filter((s) => !s.disabled);
     const css = await Promise.all(sheets.map(async (s) => ({ ...(await read(s)), media: s.media ? s.media.mediaText : '' })));
     const copy = document.documentElement.cloneNode(true);
-    copy.querySelectorAll('style,script,noscript,link[rel~="stylesheet"],iframe').forEach((e) => e.remove());
-    copy.querySelectorAll('[value]').forEach((e) => e.removeAttribute('value')); // whatever was typed into forms stays here
+    copy.querySelectorAll('style,script,noscript,link[rel~="stylesheet"]').forEach((e) => e.remove());
+    copy.querySelectorAll('iframe').forEach((e) => { e.removeAttribute('src'); e.removeAttribute('srcdoc'); });
+    copy.querySelectorAll('[value]:not([type=submit],[type=button],[type=reset],button)').forEach((e) => e.removeAttribute('value')); // whatever was typed into forms stays here
     copy.querySelectorAll('textarea').forEach((e) => { e.textContent = ''; });
     if (!copy.querySelector('base')) { const b = document.createElement('base'); b.href = location.href; copy.querySelector('head').prepend(b); }
     return { culprit: 1, width: innerWidth, html: '<!doctype html>' + copy.outerHTML, css };

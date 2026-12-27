@@ -71,7 +71,7 @@ ${footer}
 `,
   },
   {
-    id: 'sticky', label: 'Sticky header won’t stick', width: 390,
+    id: 'sticky', label: 'Sticky won’t stick', width: 390,
     html: page('Fernway care guide', `<div class="page">
 ${header()}
 <main class="wrap guide"><p class="crumbs small muted">Care / Watering</p><h1>How to water almost anything</h1>
@@ -129,7 +129,7 @@ ${footer}
 `,
   },
   {
-    id: 'covered', label: 'z-index: 9999, still behind', width: 390,
+    id: 'covered', label: 'z-index 9999, but behind', width: 390,
     html: page('Fernway orders', `<div class="page">
 ${header('<div class="account"><button class="account__button btn btn--quiet" type="button">Sam</button><ul class="account__menu"><li><a href="#">Orders</a></li><li><a href="#">Addresses</a></li><li><a href="#">Gift cards</a></li><li><a href="#">Sign out</a></li></ul></div>')}
 <main class="wrap orders"><section class="summary"><h1>Your orders</h1><p>Two boxes are on their way.</p><a class="btn" href="#">Track them</a></section>
@@ -200,7 +200,7 @@ ${footer}
 `,
   },
   {
-    id: 'twice', label: 'Two lines to blame', width: 390,
+    id: 'twice', label: 'Two lines', width: 390,
     html: page('Fernway workshop', `<div class="page">
 ${header()}
 <section class="section"><div class="wrap stack"><h1>Repotting workshop</h1><p class="muted">Saturday, 10 to 12. Bring a plant that has given up.</p></div></section>
@@ -237,7 +237,59 @@ ${footer}
 `,
   },
   {
-    id: 'markup', label: 'No line to blame', width: 390,
+    id: 'ghost', label: 'Nothing looks too wide', width: 390,
+    html: page('Fernway delivery', `<div class="page">
+${header()}
+<main class="wrap visit"><h1>We deliver by bike</h1><p>Six days a week, inside the ring road. Bigger plants come by van.</p>
+<ul class="days">
+<li data-tip="9 to 5">Mon</li><li data-tip="9 to 5">Tue</li><li data-tip="9 to 5">Wed</li><li data-tip="9 to 5">Thu</li><li data-tip="Late slots until 9 pm">Fri</li><li data-tip="Mornings only, book by Thursday">Sat</li>
+</ul>
+<p class="muted">Tap a day to see the hours.</p></main>
+${footer}
+</div>`),
+    css: `/* ---------- delivery days ---------- */
+.visit {
+  padding-top: 28px;
+  padding-bottom: 48px;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin: 24px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.days li {
+  position: relative;
+  padding: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+  font-weight: 600;
+}
+.days li::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 400;
+  white-space: nowrap;
+  opacity: 0;
+}
+.days li:hover::after {
+  opacity: 1;
+}
+`,
+  },
+  {
+    id: 'markup', label: 'No line', width: 390,
     html: page('Fernway help', `<div class="page">
 ${header()}
 <main class="wrap help"><h1>Lost parcel?</h1><p>Paste your tracking link into the form and we’ll chase it.</p>
