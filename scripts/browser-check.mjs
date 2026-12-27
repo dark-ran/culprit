@@ -385,6 +385,31 @@ checks['a hidden tooltip: the line that erases it is not the answer'] = async (p
   await find(p);
   assert.doesNotMatch(await p.locator('.guilty code').first().innerText(), /^content/);
 };
+checks['line numbers are those of the pasted file'] = async (p) => {
+  const file = '<html>\n<head>\n<!-- <style> -->\n<style>\nbody { margin: 0; }\n</style>\n<style media="all">\n.x {\n  width: 700px;\n}\n</style>\n</head>\n<body><div class="x">x</div></body>\n</html>';
+  await own(p, file, '');
+  assert.match(await find(p), /line 9 of/);
+  assert.equal(await p.locator('.row.hit > span').innerText(), '9');
+};
+checks['pointer-events does not decide what is covered'] = async (p) => {
+  await own(p, '<div class="wrap"><div class="photo"></div><span class="cap">Caption on photo</span></div>', '.wrap{position:relative;width:300px}.photo{height:200px;background:#469}.cap{position:absolute;bottom:10px;left:10px;color:#fff;pointer-events:none;z-index:1}');
+  await p.waitForFunction(() => /Nothing is obviously/.test(document.querySelector('#verdict').textContent));
+  await p.goto('about:blank');
+  await own(p, '<div class="wrap"><p class="t">Text under it</p><div class="fade"></div></div>', '.wrap{position:relative}.fade{position:absolute;inset:0;background:white;pointer-events:none}');
+  assert.match(await pick(p, '.t'), /hidden behind/);
+};
+checks['a phone is 390px wide, scrollbar or not'] = async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    const p = await b.newPage();
+    await own(p, '<div class="card">card</div><div class="full">full</div><p style="height:3000px">long</p>', 'body{margin:0}.card{width:380px}.full{width:100vw}');
+    await p.waitForFunction(() => /Nothing is obviously/.test(document.querySelector('#verdict').textContent), null, { timeout: 8000 });
+  } finally { await b.close(); }
+};
+checks['css pasted with its style tags'] = async (p) => {
+  await own(p, '<div class="a">x</div>', '<style>\n.a { width: 700px; }\n</style>');
+  assert.match(await find(p), /width: 700px;/);
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));

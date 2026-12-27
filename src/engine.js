@@ -293,7 +293,7 @@ function swaps(d, type) {
     if (/max-content/.test(v)) out.push(`${d.prop}: ${v.replace(/max-content/g, 'fit-content')}`);
     if (d.prop === 'white-space') out.push('white-space: normal');
     if (/^grid-template(-columns)?$/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/repeat\(\s*\d+\s*,\s*minmax\(\s*([\d.]+\w+)\s*,/g, 'repeat(auto-fit, minmax(min($1, 100%),')}`, `${d.prop}: ${v.replace(/(^|[\s,(])(\d*\.?\d+fr)/g, '$1minmax(0, $2)')}`, `${d.prop}: ${v.replace(/minmax\(\s*([\d.]+\w+)\s*,/g, 'minmax(min($1, 100%),')}`);
-    if (d.prop === 'flex-shrink' || d.prop === 'flex') out.push('flex: 0 1 auto');
+    if (d.prop === 'flex' && /^\S+\s+0\s+\S/.test(v)) out.push(`flex: ${v.replace(/^(\S+)\s+0/, '$1 1')}`);
     if (d.prop === 'flex-wrap') out.push('flex-wrap: wrap');
     if (d.prop === 'display' && v === 'flex') out.push('display: flex; flex-wrap: wrap');
   }

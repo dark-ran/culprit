@@ -1,7 +1,8 @@
 // Turns pasted HTML and CSS into a page inside a sandboxed frame whose declarations can be switched on and off.
 import { parseCss, blank, spread } from './css.js';
 
-const FRAME_CSS = `*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}`;
+const FRAME_CSS = `*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important;pointer-events:auto!important}html{scrollbar-width:none!important}`;
+// (Hit-testing has to see everything that is painted. And a desktop scrollbar would make a 390px phone 375px wide.)
 
 export const NO_DOCTYPE = 'This page has no doctype, so browsers show it in quirks mode. Culprit can only test it in standards mode, where some sizes differ.';
 
@@ -20,13 +21,16 @@ export function readPage(html, css = '', cssName = 'style.css') {
   for (const el of doc.querySelectorAll('iframe, embed, object')) for (const a of ['src', 'srcdoc', 'data']) el.removeAttribute(a);
   doc.querySelectorAll('link[rel~="alternate"][rel~="stylesheet"], link[rel~="stylesheet"][disabled]').forEach((e) => e.remove()); // not in use
   const sheets = [];
+  // Where each <style> starts in the pasted file, so that line numbers are those of the file.
+  const starts = [...html.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' ')).matchAll(/<style\b[^>]*>/gi)].map((m) => html.slice(0, m.index + m[0].length).split('\n').length - 1);
+  if (starts.length !== doc.querySelectorAll('style').length) starts.length = 0;
   let used = !css.trim();
   const links = [];
   let count = 0;
   for (const el of [...doc.querySelectorAll('style, link[rel~="stylesheet"]')]) {
     const media = el.getAttribute('media') || '';
     if (el.localName === 'style') {
-      sheets.push({ name: el.dataset.from || `<style> ${++count}`, css: el.textContent, media });
+      sheets.push({ name: el.dataset.from || `<style> ${++count}`, css: el.textContent, media, from: starts[count - 1] || 0 });
       el.replaceWith(slot(doc, sheets.length - 1));
     } else {
       const href = el.getAttribute('href') || '';
@@ -114,7 +118,7 @@ export class LivePage {
       const el = this.doc.querySelector(`style[data-culprit-sheet="${i}"]`) || this.doc.head.appendChild(this.doc.createElement('style'));
       if (s.media) el.media = s.media;
       const css = spread(s.css);
-      return { name: css === s.css ? s.name : `${s.name} (unminified)`, css, set: (t) => { el.textContent = t; } };
+      return { name: css === s.css ? s.name : `${s.name} (unminified)`, css, from: css === s.css ? s.from || 0 : 0, set: (t) => { el.textContent = t; } };
     });
     // Each style="" attribute is a one-rule stylesheet of its own.
     for (const el of this.doc.body.querySelectorAll('[style]')) {
@@ -209,6 +213,7 @@ export class LivePage {
 export function bring(el) {
   const around = [];
   for (let p = el.ownerDocument.defaultView.frameElement; p; p = p.parentElement) around.push([p, p.scrollLeft, p.scrollTop]);
+  for (let p = el.parentElement; p && p !== p.ownerDocument.body; p = p.parentElement) if (/hidden/.test(p.ownerDocument.defaultView.getComputedStyle(p).overflow)) around.push([p, p.scrollLeft, p.scrollTop]); // nobody can scroll these by hand
   el.scrollIntoView({ block: 'center', inline: 'nearest' });
   for (const [p, x, y] of around) if (p.scrollLeft !== x || p.scrollTop !== y) p.scrollTo(x, y);
 }

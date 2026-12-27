@@ -255,7 +255,7 @@ function verdictFound(fresh = false) {
   const flip = h('button', { className: 'switch', type: 'button', role: 'switch', onclick: () => { clearTimeout(timer); on = !on; draw(); } }, h('i'), h('em'));
   const bars = set.map((d, i) => h('div', { className: 'guilty' },
     h('code', { textContent: line(d) }), i === 0 ? flip : null,
-    h('span', { className: 'where' }, `${d.selector.length > 80 ? d.selector.slice(0, 80) + '…' : d.selector}${d.at.length ? ' in ' + d.at.join(' ') : ''}, `, d.inline ? 'style attribute' : h('button', { className: 'link', type: 'button', textContent: `line ${d.line}`, onclick: () => { scrollToDecl(d); code.scrollIntoView({ block: 'nearest' }); } }), page.sheets.length > 1 && !d.inline ? ` of ${live.sheets[d.sheet].name}` : '')));
+    h('span', { className: 'where' }, `${d.selector.length > 80 ? d.selector.slice(0, 80) + '…' : d.selector}${d.at.length ? ' in ' + d.at.join(' ') : ''}, `, d.inline ? 'style attribute' : h('button', { className: 'link', type: 'button', textContent: `line ${lineOf(d)}`, onclick: () => { scrollToDecl(d); code.scrollIntoView({ block: 'nearest' }); } }), page.sheets.length > 1 && !d.inline ? ` of ${live.sheets[d.sheet].name}` : '')));
   const draw = () => {
     live.apply(on ? new Set() : off);
     flip.setAttribute('aria-checked', on);
@@ -282,7 +282,7 @@ function verdictFound(fresh = false) {
     proof,
     h('p', { textContent: reason + hidden + (tips ? ' The box around it had no room to spare, so the fix below may be the better place to look.' : '') }),
     !answer.fineAway && h('p', { className: 'soft', textContent: `At ${result.search.awayWidth}px the page is still broken without ${set.length > 1 ? 'these lines' : 'this line'}. Look there next.` }),
-    best && h('details', { open: true }, h('summary', { textContent: 'A gentler fix than deleting it' }), h('div', { className: 'fix' }, diff(best, set[0]), copyButton('Copy fix', () => best.swap ? `/* ${set[0].selector}, ${set[0].inline ? 'in its style attribute' : `line ${set[0].line} of ${live.sheets[set[0].sheet].name}`}. Replaces ${line(set[0])} */\n${best.swap.text};` : best.extra)),
+    best && h('details', { open: true }, h('summary', { textContent: 'A gentler fix than deleting it' }), h('div', { className: 'fix' }, diff(best, set[0]), copyButton('Copy fix', () => best.swap ? `/* ${set[0].selector}, ${set[0].inline ? 'in its style attribute' : `line ${lineOf(set[0])} of ${live.sheets[set[0].sheet].name}`}. Replaces ${line(set[0])} */\n${best.swap.text};` : best.extra)),
       h('p', { className: 'soft', textContent: `Tested at ${width}px${best.fineAway ? ` and ${result.search.awayWidth}px` : ''}: the problem is gone and ${best.moved ? plural(best.moved, 'other element') + ' moved' : 'nothing around it moved'}.${unseen ? ' It is hidden right now, so open it and look once.' : best.shut ? ` At ${result.search.awayWidth}px this part is closed, so open it there and look once.` : ''}${best.bent ? ' A ::before or ::after changes shape, so look at it once.' : ''}${best.size ? ` At ${result.search.awayWidth}px, ${short(set[0].selector)} itself goes from ${Math.round(best.size[0])}px to ${Math.round(best.size[1])}px wide.` : ''}${best.worse ? ` At ${result.search.awayWidth}px it is not enough.` : ''}${/:nth-child/.test(best.extra) ? ' It counts elements to find this one, so give it a class of its own if the order can change.' : ''}` })),
     h('div', { className: 'actions' }, reproButton(set), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(off, best) })),
     also.length > 0 && h('details', {}, h('summary', { textContent: `${plural(also.length, 'other way')} to fix it` }), pick === 0 && h('p', { className: 'soft', textContent: 'Culprit names the one that disturbs the rest of the page least.' }), h('ul', { className: 'others' }, also.map((a) => h('li', {}, h('button', { className: 'link', type: 'button', onclick: () => { result.pick = answers.indexOf(a); verdictFound(); } }, h('code', { textContent: a.set.map((d) => `${short(d.selector)} { ${line(d)} }`).join('  +  ') })), h('span', { className: 'soft', textContent: a.moved ? `moves ${plural(a.moved, 'other element')}` : 'moves nothing else' }))))),
@@ -374,6 +374,7 @@ function reproButton(set) {
   return b;
 }
 
+const lineOf = (d) => d.line + (live.sheets[d.sheet].from || 0);
 const line = (d) => `${d.prop}: ${d.value}${d.important ? ' !important' : ''};`;
 const short = (s) => (s.length > 48 ? s.slice(0, 48) + '…' : s);
 
@@ -400,7 +401,7 @@ function renderCode() {
   for (const s of sheets) {
     if (!s.css.trim()) continue;
     if (sheets.length > 1) parts.push(h('h3', { textContent: s.name }));
-    const list = s.css.split('\n').map((t, i) => h('div', { className: 'row' }, h('span', { textContent: i + 1 }), h('code', { textContent: t || ' ' })));
+    const list = s.css.split('\n').map((t, i) => h('div', { className: 'row' }, h('span', { textContent: i + 1 + (s.from || 0) }), h('code', { textContent: t || ' ' })));
     for (const d of s.decls) {
       const n = s.css.slice(d.start, d.end).split('\n').length;
       rows.set(d, list.slice(d.line - 1, d.line - 1 + n));
@@ -566,7 +567,7 @@ function picked(el, under) {
   if (list.length === 1) return accuse(list[0]);
   if (!list.length) {
     symptom = null;
-    show(h('h2', { textContent: `${describe(el)} measures fine` }), h('p', { textContent: `It is visible, inside its parent, and no box with a background or a picture lies over it.${stickyWord(el)} Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick. It does not notice text that runs into other text.` }),
+    show(h('h2', { textContent: `${describe(el)} measures fine` }), h('p', { textContent: `It is visible, it doesn’t stick out of its parent sideways, and no box with a background or a picture lies over it.${stickyWord(el)} Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick. It does not notice text that runs into other text.` }),
       h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Pick something else', onclick: () => setPointing(true) })));
     return;
   }
@@ -601,7 +602,7 @@ $('samples').append(...SAMPLES.map((s) => {
 const own = $('own');
 $('open-own').onclick = () => own.showModal();
 $('own-go').onclick = async () => {
-  const html = $('own-html').value, css = $('own-css').value;
+  const html = $('own-html').value, css = $('own-css').value.replace(/<\/?style\b[^>]*>/gi, '');
   if (!html.trim()) { $('own-error').textContent = 'Paste some HTML first. CSS alone has nothing to break.'; return; }
   $('own-error').textContent = '';
   waiting.length = 0;

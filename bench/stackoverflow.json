@@ -117,7 +117,7 @@
   "symptom": "sticksOut",
   "status": "found",
   "line": "article { flex: 1 0 auto }",
-  "fix": "flex: 0 1 auto",
+  "fix": "flex: 1 1 auto",
   "others": [
    "main { display: flex }"
   ],
