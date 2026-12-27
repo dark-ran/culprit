@@ -29,6 +29,8 @@ export function readPage(html, css = '', cssName = 'style.css') {
       el.replaceWith(slot(doc, sheets.length - 1));
     } else {
       const href = el.getAttribute('href') || '';
+      // <link href="style.css"> next to pasted CSS: that is the file they pasted.
+      if (css.trim() && !/^(https?:)?\/\//.test(href) && [...doc.querySelectorAll('link[rel~="stylesheet"]')].filter((l) => !/^(https?:)?\/\//.test(l.getAttribute('href') || '')).length === 1) { el.remove(); continue; }
       sheets.push({ name: href.split(/[?#]/)[0].split('/').pop() || href, css: '', media });
       links.push({ sheet: sheets.length - 1, href });
       el.replaceWith(slot(doc, sheets.length - 1));
@@ -58,7 +60,7 @@ export async function loadLinks(page, fetcher = fetch) {
       page.sheets[sheet].css = absolute(await res.text(), url);
       page.sheets[sheet].base = url.href;
     } catch {
-      page.notes.push(`Could not read ${href}. Paste its contents into the CSS box.`);
+      page.notes.push(`Could not read ${href}. If its contents are not in the CSS box yet, paste them there.`);
     }
   }));
   await loadImports(page, fetcher);

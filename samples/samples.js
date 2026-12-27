@@ -1,4 +1,4 @@
-// Five broken pages. Each has one real, common bug hidden in an ordinary stylesheet.
+// Six broken pages. Each has one real, common bug hidden in an ordinary stylesheet.
 const header = (extra = '') => `<header class="site-header"><div class="wrap site-header__row"><a class="logo" href="#">Fernway</a>${extra || '<nav class="nav"><a href="#">Plants</a><a href="#">Care</a><a href="#">Visit</a></nav>'}</div></header>`;
 const footer = '<footer class="site-footer"><div class="wrap site-footer__row"><span>Fernway Plant Shop</span><span>Open Tuesday to Sunday</span></div></footer>';
 const page = (title, body) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width">\n<title>${title}</title>\n</head>\n<body>\n${body}\n</body>\n</html>`;

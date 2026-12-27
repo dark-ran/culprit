@@ -142,6 +142,22 @@ export class Search {
     return found;
   }
 
+  // More than three lines that each do the damage: start with every line off and put back all that can be put back.
+  async cut() {
+    this.tests = this.spent = 0;
+    try {
+      const all = this.live.decls;
+      if (!(await this.fixes(new Set(all)))) return [];
+      const rules = Map.groupBy(all, (d) => `${d.sheet}:${d.inline ? 'i' : d.rule}`);
+      const off = (groups) => this.fixes(new Set(groups.flat()));
+      const set = await ddmin((await ddmin([...rules.values()], off)).flat(), off);
+      return [{ set, ...(await this.judge(new Set(set))) }];
+    } catch (e) {
+      if (e.message !== 'limit') throw e;
+      return [];
+    } finally { this.live.apply(new Set()); }
+  }
+
   // How much else moves when this change is made, here and at the other screen size, and whether the page is all right there too.
   // The guilty line should move little.
   async judge(off, swap, extra) {

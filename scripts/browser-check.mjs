@@ -56,7 +56,7 @@ checks['switching pages in the middle of a search'] = async (p) => {
   await p.click('[data-id="twice"]');
   await p.waitForSelector('#go');
   assert.match(await text(p), /scrolls sideways/);
-  assert.match(await find(p), /takes 2 lines/);
+  assert.match(await find(p), /Both lines have to go/);
 };
 checks['other screen widths'] = async (p) => {
   await start(p, 'scroll');
@@ -253,6 +253,31 @@ checks['hidden javascript: links are removed'] = async (p) => {
   await own(p, '<a class="a" href="java&#9;script:alert(1)">x</a>', '.a[href]{display:block;width:900px}');
   await p.waitForFunction(() => /Nothing is obviously/.test(document.querySelector('#verdict').textContent));
   assert.equal(await p.evaluate(() => /script:/.test(document.querySelector('#frame').contentDocument.body.innerHTML)), false);
+};
+checks['several lines that each do the damage'] = async (p) => {
+  const drop = (html, n) => { let i = 0; return html.replace(/^.*\/\* the culprit \*\/$/gm, (l) => (i++ === n ? '' : l)); };
+  for (const [names, says] of [['ab', /Both lines have to go/], ['abcd', /All 4 lines have to go/]]) {
+    await p.goto('about:blank');
+    await own(p, [...names].map((n) => `<div class="${n}">box ${n}</div>`).join(''), [...names].map((n) => `.${n} { width: 500px; }`).join('\n'));
+    assert.match(await find(p), says);
+    const { html, see, fixed } = await example(p);
+    assert.equal(await see(html, wide), true);
+    assert.equal(await see(fixed, wide), false);
+    for (let i = 0; i < names.length; i++) assert.equal(await see(drop(html, i), wide), true); // none is there for show
+  }
+};
+checks['minimal example: a covered box keeps what makes it visible'] = async (p) => {
+  await own(p, '<header class="top"><div class="drop">Dropdown menu item</div></header><section class="banner">Banner</section>', 'body{margin:0}\n.top{position:relative;height:50px;transform:translateZ(0)}\n.drop{position:absolute;top:20px;z-index:9999;background:white;height:80px;width:200px}\n.banner{position:relative;height:150px;background:navy}');
+  await find(p);
+  const { html, fixed } = await example(p);
+  assert.match(html, /Dropdown menu item/);
+  assert.match(html, /background: ?white/);
+  const q = await p.context().newPage(), shot = async (h) => { await q.setContent(h); return (await q.screenshot()).toString('base64'); };
+  assert.notEqual(await shot(html), await shot(fixed));
+};
+checks['a link to the stylesheet that was pasted'] = async (p) => {
+  await own(p, '<html><head><link rel="stylesheet" href="style.css"></head><body><div class="hero">Hi</div></body></html>', '.hero { width: 600px; }');
+  assert.doesNotMatch(await find(p), /Could not read/);
 };
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);

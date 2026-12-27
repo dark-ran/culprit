@@ -188,6 +188,10 @@ async function search() {
     const r = await s.run();
     r.search = s;
     r.repairs = await s.repairs(r.answers?.[0]);
+    if (r.status === 'markup' && r.survivors && !r.repairs.length) {
+      r.answers = await s.cut();
+      if (r.answers.length) r.tests += s.tests;
+    }
     if (mine !== turn) return;
     result = r;
     result.pick = 0;
@@ -259,14 +263,14 @@ function verdictFound(fresh = false) {
   };
   const best = pick === 0 ? repairs[0] : null;
   const also = answers.filter((_, i) => i !== pick).slice(0, 6);
-  const reason = set.length === 1 ? why(set[0], symptom.type, name, symptom.type === 'covered' && live.win.getComputedStyle(symptom.el).zIndex, symptom.type === 'covered' && hitBy(set[0])?.contains(symptom.el)) + measured(set[0]) : `Switching off just one of them changes nothing, because the ${set.length > 2 ? 'others still do' : 'other still does'} the damage. That is why this is so hard to find by hand.`;
+  const reason = set.length === 1 ? why(set[0], symptom.type, name, symptom.type === 'covered' && live.win.getComputedStyle(symptom.el).zIndex, symptom.type === 'covered' && hitBy(set[0])?.contains(symptom.el)) + measured(set[0]) : `Switching off just one of them is not enough, because the ${set.length > 2 ? 'others still do' : 'other still does'} the damage. That is why this is so hard to find by hand.`;
   // Spacing is rarely wrong in itself. It is the last thing that doesn't fit into a box that is too narrow or can't shrink.
-  const tips = symptom.type === 'scroll' && set.length === 1 && best?.extra && /^(margin|padding|gap|column-gap)/.test(set[0].prop);
+  const tips = symptom.type === 'scroll' && set.length === 1 && best?.extra && /^(margin|padding|gap|column-gap)/.test(set[0].prop) && !/-[\d.]/.test(set[0].value);
   const target = hitBy(set[0]);
   const unseen = target && !isVisible(target);
   const hidden = !symptom.el && symptom.near && /::?(before|after)/.test(set[0].selector) ? ` This is ${ghost(symptom.near, /before$/.test(set[0].selector) ? /before/ : /after$/.test(set[0].selector) ? /after/ : /./)}.` : '';
   show(
-    h('h2', { textContent: set.length === 1 ? (tips ? 'Found it. This line tips it over.' : 'Found it. This line did it.') : `Found it. It takes ${set.length} lines to break this page.` }),
+    h('h2', { textContent: set.length === 1 ? (tips ? 'Found it. This line tips it over.' : 'Found it. This line did it.') : `Found it. ${set.length === 2 ? 'Both' : `All ${set.length}`} lines have to go.` }),
     h('div', { className: 'lines' }, bars),
     proof,
     h('p', { textContent: reason + hidden + (tips ? ' The box around it had no room to spare, so the fix below may be the better place to look.' : '') }),
@@ -294,7 +298,7 @@ function verdictMarkup() {
     h('h2', { textContent: result.idle ? 'A line is missing' : result.survivors ? 'No single line is to blame' : 'No line is to blame' }),
     h('p', { textContent: result.idle ? `${name} asks for z-index ${live.win.getComputedStyle(symptom.el).zIndex}, but z-index only works on positioned elements, and this one isn’t. With this line it is:`
       : room ? `${room}${best ? ' With this line it sticks:' : ' Put it next to the content it should stay with, not in a box of its own.'}`
-      : `${result.survivors ? 'Switching off lines one by one, and in the likely pairs, didn’t fix it.' : 'The page is broken even with every line switched off.'} The content itself is the problem${best ? ', and one line is missing that would handle it:' : '.'}` }),
+      : `${result.survivors ? 'Switching off lines one by one, and in the likely pairs, didn’t fix it.' : 'The page is broken even with every line switched off.'} ${best ? 'One line is missing that would handle it:' : result.survivors ? 'It may take more lines at once than Culprit could try, or the content is simply too big.' : 'The content itself is the problem.'}` }),
     best ? [h('div', { className: 'lines' }, diff(best)), h('p', { className: 'proof ok', textContent: `${tell(best.after, false)} ${best.moved ? plural(best.moved, 'other element') + ' moved.' : 'Nothing around it moved.'}` }),
       h('div', { className: 'actions' }, copyButton('Copy fix', () => best.extra), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(new Set(), best) }))]
       : !room && h('p', { textContent: 'None of the usual additions fixed it either. Check the size of images, long words and fixed-size elements in the HTML.' }),

@@ -34,7 +34,7 @@ Culprit never reads the CSS and guesses. Every answer comes from changing the st
 1. **Measure.** "Broken" has to be a yes/no question. Does the document scroll sideways past this element? Does the header stay at its offset after a scroll? Is this element the top one at 15 points across its own box?
 2. **Shrink.** Switch off groups of declarations while the page stays broken in the same way. This is delta debugging ([Zeller and Hildebrandt, 2002](https://doi.org/10.1109/32.988498)), first over rules, then over declarations.
 3. **Accuse.** Put everything back and switch off one line at a time. A line is guilty if that alone fixes the page. This step matters because CSS lines hide each other: step 2 alone can keep a `height` and drop the `transform` that really did it.
-4. **Look for accomplices.** If no single line is enough, look for pairs and triples. If the page is broken with no CSS at all, say so, and test the line that is missing instead.
+4. **Look for accomplices.** If no single line is enough, look for pairs and triples, and after that for the smallest group that has to go together. If the page is broken with no CSS at all, say so, and test the line that is missing instead.
 5. **Rank.** When several lines would fix it, prefer the one that moves the least of everything else, at the width you're looking at and at a second one (390px or 1280px).
 
 Lines are switched off by overwriting them with spaces, so line numbers match your file. Minified files are spread out to one declaration per line first.

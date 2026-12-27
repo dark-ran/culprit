@@ -18,7 +18,9 @@ export function grab(HOME) {
     copy.querySelectorAll('iframe').forEach((e) => { e.removeAttribute('src'); e.removeAttribute('srcdoc'); });
     copy.querySelectorAll('[value]:not([type=submit],[type=button],[type=reset],button)').forEach((e) => e.removeAttribute('value')); // whatever was typed into forms stays here
     copy.querySelectorAll('textarea').forEach((e) => { e.textContent = ''; });
-    if (!copy.querySelector('base')) { const b = document.createElement('base'); b.href = location.href; copy.querySelector('head').prepend(b); }
+    let b = copy.querySelector('base');
+    if (!b) { b = document.createElement('base'); copy.querySelector('head').prepend(b); }
+    b.href = document.baseURI;
     return { culprit: 1, quirks: document.compatMode === 'BackCompat', width: innerWidth, html: '<!doctype html>' + copy.outerHTML, css };
   })();
   // Listen right away: the new tab can be ready before a slow stylesheet has been read.

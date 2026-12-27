@@ -18,6 +18,9 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
   const near = (a, b) => Math.abs(a[0] - b[0]) < 3 && Math.abs(a[1] - b[1]) < 3;
   const watch = symptom.type === 'covered';
   let stays = false;
+  // The report has to show something: a box without its text or its background can be hidden without anyone noticing.
+  const says = () => !!el.textContent.trim(), ground = () => live.win.getComputedStyle(el).backgroundColor;
+  const visible = el && symptom.type !== 'scroll' && { says: says(), ground: ground() };
   // Without the guilty line the small page must fit too, not just the element that was named.
   await search.test(new Set(mine));
   const limit = Math.max(1, pageOverflow(live.doc));
@@ -26,6 +29,12 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
     const without = new Set([...others, ...mine]);
     const m = await search.test(others);
     if (!m.broken || !search.same(m)) return false;
+    if (visible && (says() !== visible.says || ground() !== visible.ground)) return false;
+    // Every guilty line still has to do the damage on its own.
+    if (mine.length > 1) for (const g of mine) {
+      const one = await search.test(new Set([...others, ...mine.filter((x) => x !== g)]));
+      if (symptom.type === 'scroll' ? pageOverflow(live.doc) <= limit : !one.broken) return false;
+    }
     const was = watch && place();
     return (await search.fixes(without)) && (!stays || near(was, place())) && (symptom.type !== 'scroll' || pageOverflow(live.doc) <= limit);
   };
@@ -47,7 +56,7 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
       if (child.nodeType !== 1) continue;
       await visit(child);
       // A wrapper the bug doesn't need: try its contents on their own.
-      if (child === el || child === search.before.cover || !child.children.length) continue;
+      if (child === el || child === search.before.cover || !child.children.length || /^(li|dt|dd|tr|td|th|thead|tbody|option)$/.test(child.localName)) continue;
       const kids = [...child.childNodes];
       child.replaceWith(...kids);
       if (await shows()) continue;
