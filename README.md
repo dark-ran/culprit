@@ -64,8 +64,8 @@ The first run was worse. It blamed a background colour for the 535-vote question
 | Symptom | Bugs planted | Named first | Somewhere in the list |
 |---|---|---|---|
 | Page scrolls sideways | 93 | 90 | 93 |
-| Element is missing | 110 | 110 | 110 |
-| Behind something despite its z-index | 77 | 77 | 77 |
+| Element is missing | 109 | 109 | 109 |
+| Behind something despite its z-index | 78 | 78 | 78 |
 | Sticky doesn't stick | 26 | 26 | 26 |
 | **All** | **306** | **303 (99%)** | **306** |
 
@@ -101,7 +101,7 @@ The nastiest one comes and goes. Nothing you can see on the [Node.js home page](
 
 - It knows five kinds of broken: scrolls sideways, sticks out sideways from its parent, covered, missing, doesn't stick. "It looks ugly" is not one of them.
 - Its test window has no scrollbar. A `width: 100vw` that is too wide only because of the scrollbar gets a note, not a verdict.
-- Covered means that a box with a background or a picture lies on top. Text that runs into other text goes unnoticed.
+- Covered means that a box with a background or a picture lies on top. Text that runs into other text goes unnoticed, and so does a see-through `::before` or `::after`.
 - Line numbers are for the CSS the browser got. If yours is built from Sass or Tailwind, search your source for the selector it names.
 - It tests the page as it is right now. Bugs that need a hover, an open menu or a script have to be on screen when you click the bookmark.
 - Some sites block other tabs from talking to them, and some stylesheets can't be read by other sites. Culprit says so when that happens.

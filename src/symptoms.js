@@ -105,6 +105,20 @@ function paints(top, el) {
   return false;
 }
 
+// The browser reports a ::before or ::after as the element it belongs to. Returns which one hides this point, if letting clicks through it reaches something else.
+// A see-through one is left alone: tinting a picture is what they are mostly for.
+function ghostAt(top, x, y) {
+  const p = ['::before', '::after'].find((q) => {
+    const s = top.ownerDocument.defaultView.getComputedStyle(top, q), image = s.backgroundImage;
+    return !/^(none|normal)$/.test(s.content) && +s.opacity > 0.9 && opacityOf(top) > 0.05 && ((image !== 'none' && !/rgba|transparent/.test(image)) || !/^(transparent|rgba\()/.test(s.backgroundColor));
+  });
+  if (!p) return null;
+  top.setAttribute('data-culprit-through', '');
+  const past = top.ownerDocument.elementFromPoint(x, y) !== top;
+  top.removeAttribute('data-culprit-through');
+  return past ? p : null;
+}
+
 // When no box reaches past the edge, something without a box of its own does, usually a ::before or ::after.
 // Follow it down: the innermost element that makes the page fit when what sticks out of it is clipped. Clipping moves nothing.
 function locate(doc) {
@@ -138,14 +152,16 @@ function topAt(el) {
   const x0 = Math.max(b.left, 0), x1 = Math.min(b.right, doc.documentElement.clientWidth), y0 = Math.max(b.top, 0), y1 = Math.min(b.bottom, w.innerHeight);
   if (x1 - x0 < 1 || y1 - y0 < 1) return null;
   let hidden = 0, total = 0;
-  const by = new Map();
+  const by = new Map(), ghosts = new Map();
   for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) for (const fy of [0.15, 0.5, 0.85]) {
-    const top = doc.elementFromPoint(x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy);
+    const x = x0 + (x1 - x0) * fx, y = y0 + (y1 - y0) * fy, top = doc.elementFromPoint(x, y);
     total++;
-    if (top && top !== el && !el.contains(top) && paints(top, el)) { hidden++; by.set(top, (by.get(top) || 0) + 1); }
+    if (!top || el.contains(top)) continue;
+    const ghost = paints(top, el) ? '' : ghostAt(top, x, y);
+    if (ghost !== null) { hidden++; by.set(top, (by.get(top) || 0) + 1); if (ghost) ghosts.set(top, ghost); }
   }
   const [cover] = [...by].sort((a, b) => b[1] - a[1])[0] || [null];
-  return { part: hidden / total, cover };
+  return { part: hidden / total, cover, ghost: ghosts.get(cover) || '' };
 }
 
 export function stickyState(el) {
@@ -196,9 +212,9 @@ export const SYMPTOMS = {
     title: (el) => `${describe(el)} is hidden behind something`,
     measure(doc, el) {
       const t = topAt(el);
-      return { broken: !!t && t.part > 0.25, amount: t ? t.part : 0, cover: t?.cover };
+      return { broken: !!t && t.part > 0.25, amount: t ? t.part : 0, cover: t?.cover, ghost: t?.ghost };
     },
-    says: (m) => `${Math.round(m.amount * 100)}% of it is under ${describe(m.cover)}.`,
+    says: (m) => `${Math.round(m.amount * 100)}% of it is under ${describe(m.cover)}${m.ghost}.`,
   },
   missing: {
     title: (el) => `${describe(el)} doesn’t show up`,
@@ -235,7 +251,7 @@ export function detect(doc) {
     // Skip links and other screen-reader text are cut to nothing with clip, on purpose.
     if (+s.zIndex > 0 && s.clip === 'auto' && s.clipPath !== 'inset(50%)' && isVisible(el) && el.textContent.trim()) {
       const m = SYMPTOMS.covered.measure(doc, el);
-      if (m.broken && zOf(m.cover) < +s.zIndex && !out.some((o) => o.type === 'covered' && o.el.contains(el))) out.push({ type: 'covered', el });
+      if (m.broken && Math.max(zOf(m.cover), (m.ghost && +doc.defaultView.getComputedStyle(m.cover, m.ghost).zIndex) || 0) < +s.zIndex && !out.some((o) => o.type === 'covered' && o.el.contains(el))) out.push({ type: 'covered', el });
     }
   }
   doc.defaultView.scrollTo(0, 0);

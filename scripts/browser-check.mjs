@@ -325,6 +325,25 @@ checks['a slightly covered element is not called uncovered'] = async (p) => {
   await own(p, '<aside class="side">Side menu</aside><main><p class="t">Our shop opens every day at nine in the morning and closes late in the evening, come and visit us.</p></main>', 'body{margin:0;font:18px sans-serif}.side{position:absolute;top:0;left:0;width:60px;height:300px;background:#333;color:#fff}.t{margin:0}');
   assert.match(await pick(p, '.t', 100), /partly covered.*20% of it is under aside\.side/s);
 };
+checks['covered by a ::before or ::after'] = async (p) => {
+  const hero = '<div class="hero"><h1 class="t">Summer sale</h1><a class="btn">Shop now</a></div>', base = '.hero{position:relative;padding:20px}';
+  await own(p, hero, base + '.hero::before{content:"";position:absolute;inset:0;background:#335}');
+  assert.match(await pick(p, '.t'), /hidden behind[^]*under div\.hero::before/);
+  assert.match(await find(p), /::before/);
+  assert.match(await text(p), /positioned/);
+  if (process.env.SHOW) await p.screenshot({ path: process.env.SHOW });
+  const { html, fixed } = await example(p);
+  assert.match(html, /::before/);
+  assert.notEqual(html, fixed);
+  for (const css of ['.hero::before{content:"";position:absolute;inset:0;background:#335;z-index:-1}', '.hero::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.4)}', '.hero::before{content:"";position:absolute;inset:0;background:#335}.t{position:relative}']) {
+    await p.goto('about:blank');
+    await own(p, hero, base + css);
+    assert.match(await pick(p, '.t'), /measures fine/, css);
+  }
+  await p.goto('about:blank');
+  await own(p, hero, base + '.t{position:relative;z-index:1}.hero::after{content:"";position:absolute;inset:0;background:#335;z-index:2}');
+  assert.match(await text(p), /Nothing is obviously broken/);
+};
 checks['css dropped first, html second'] = async (p) => {
   await start(p);
   const drop = (name, body) => p.evaluate(([n, b]) => { const d = new DataTransfer(); d.items.add(new File([b], n)); dispatchEvent(new DragEvent('drop', { dataTransfer: d, cancelable: true })); }, [name, body]);

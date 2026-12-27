@@ -226,8 +226,9 @@ function hitBy(d) {
 
 // Whether a line sits on the covered element, on something around it, or on what lies over it.
 function roleOf(d) {
+  if (/::?(before|after)\b/.test(d.selector)) return 'over';
   let hits = d.inline ? [d.inline] : [];
-  try { if (!d.inline) hits = [...live.doc.querySelectorAll(d.selector.replace(/::?(before|after)\b/g, ''))]; } catch { /* a selector we can't look up */ }
+  try { if (!d.inline) hits = [...live.doc.querySelectorAll(d.selector)]; } catch { /* a selector we can't look up */ }
   return hits.includes(symptom.el) ? 'self' : hits.some((e) => e.contains(symptom.el)) ? 'around' : 'over';
 }
 
@@ -571,8 +572,8 @@ function picked(el, under) {
   if (list.length === 1) return accuse(list[0]);
   if (!list.length) {
     symptom = null;
-    const { amount: part, cover } = SYMPTOMS.covered.measure(live.doc, el);
-    show(h('h2', { textContent: `${describe(el)} ${part ? 'is partly covered' : 'measures fine'}` }), h('p', { textContent: `It is visible, it doesn’t stick out of its parent sideways, and ${part ? `about ${Math.round(part * 100)}% of it is under ${describe(cover)}. Culprit only searches for the line when more than a quarter is covered.` : 'Culprit found no box with a background or a picture over it.'}${stickyWord(el)} Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick. It does not notice text that runs into other text.` }),
+    const { amount: part, cover, ghost } = SYMPTOMS.covered.measure(live.doc, el);
+    show(h('h2', { textContent: `${describe(el)} ${part ? 'is partly covered' : 'measures fine'}` }), h('p', { textContent: `It is visible, it doesn’t stick out of its parent sideways, and ${part ? `about ${Math.round(part * 100)}% of it is under ${describe(cover)}${ghost}. Culprit only searches for the line when more than a quarter is covered.` : 'Culprit found no box with a background or a picture hiding it.'}${stickyWord(el)} Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick. It does not notice text that runs into other text.` }),
       h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Pick something else', onclick: () => setPointing(true) })));
     return;
   }
@@ -641,7 +642,7 @@ addEventListener('drop', async (e) => {
   if (own.open) own.close();
   if (!html) {
     waiting.push(...css);
-    $('own-css').value = css.map((f) => f.text).join('\n');
+    if (css.length) $('own-css').value = css.map((f) => f.text).join('\n');
     $('own-error').textContent = css.length ? 'Now add the HTML that goes with it.' : 'Drop an .html file, and its .css files with it.';
     own.showModal();
     return;

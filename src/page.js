@@ -1,7 +1,7 @@
 // Turns pasted HTML and CSS into a page inside a sandboxed frame whose declarations can be switched on and off.
 import { parseCss, blank, spread } from './css.js';
 
-const FRAME_CSS = `*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important;pointer-events:auto!important}html{scrollbar-width:none!important}`;
+const FRAME_CSS = `*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important;pointer-events:auto!important}[data-culprit-through]::before,[data-culprit-through]::after{pointer-events:none!important}html{scrollbar-width:none!important}`;
 // (Hit-testing has to see everything that is painted. And a desktop scrollbar would make a 390px phone 375px wide.)
 
 export const NO_DOCTYPE = 'This page has no doctype, so browsers show it in quirks mode. Culprit can only test it in standards mode, where some sizes differ.';
