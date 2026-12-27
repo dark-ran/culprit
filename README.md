@@ -59,7 +59,7 @@ These bugs were planted, not collected in the wild. A planted line only counts w
 
 On 27 December 2026 the [Node.js home page](https://nodejs.org/en) could be dragged sideways on a phone, and nothing on it looked too wide. Culprit went through its 4,354 declarations in a few seconds and named a line that belongs to a tooltip nobody can see. The tooltip belongs to the sponsor logo at the edge of the screen.
 
-It is a nasty one to hunt by hand, because it moves. The logos change order now and then. That morning the page was 9px too wide at 390px. A few hours later 390px was fine, and it was 6px too wide at 360px.
+It is a nasty one to hunt by hand, because it moves. The logos keep changing order. On one visit the page was 9px too wide at 390px. On another, the same day, 390px was fine and it was 6px too wide at 360px.
 
 Culprit also cut the page down to a small example that still scrolls.
 
