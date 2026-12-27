@@ -123,6 +123,12 @@ checks['a skip link is not reported as covered'] = async (p) => {
   await p.click('#own-go');
   await p.waitForFunction(() => /Nothing is obviously/.test(document.querySelector('#verdict').textContent));
 };
+checks['the found line does not hide the next one'] = async (p) => {
+  await start(p);
+  await find(p);
+  const [hit, next] = await p.evaluate(() => { const r = document.querySelector('.row.hit'); return [r.getBoundingClientRect().bottom, r.nextElementSibling.getBoundingClientRect().top]; });
+  assert.ok(next >= hit - 1, `${next} < ${hit}`);
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));
