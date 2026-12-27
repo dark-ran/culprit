@@ -45,7 +45,7 @@ Three tests: bugs people asked about, bugs on live sites, and bugs planted by a 
 
 ### On Stack Overflow questions
 
-`npm run bench:so` fetches the code from 18 well-known questions about `position: sticky`, `z-index` and overflowing boxes (9 to 535 votes, all with an accepted answer) and runs Culprit on it, exactly as it was posted.
+`npm run bench:so` fetches the code from 18 well-known questions about `position: sticky`, `z-index` and overflowing boxes (9 to 535 votes, all with an accepted answer) and runs Culprit on it, exactly as it was posted. Culprit is told which element the question is about, as if you had picked it, and has to find the line. A person compared the answers.
 
 | Compared with the accepted answer | Questions |
 |---|---|
@@ -59,7 +59,7 @@ The first run was worse. It blamed a background colour for the 535-vote question
 
 ### On planted bugs
 
-`npm run bench` takes nine free Bootstrap templates (about 5,000 declarations each), plants one bad line, from a fixed list of 27, in a random rule, and checks whether Culprit names that exact line.
+`npm run bench` takes nine free Bootstrap templates (about 5,000 declarations each), plants one bad line, from a fixed list of 27, in a random rule, and checks whether Culprit names that exact line. For everything but sideways scroll, Culprit is told which element looks wrong.
 
 | Symptom | Bugs planted | Named first | Somewhere in the list |
 |---|---|---|---|
@@ -75,21 +75,20 @@ A planted bug is easier than a real one, because there is always one line to fin
 
 ### On real sites
 
-On 27 December 2026 these five home pages could be dragged sideways. Culprit was opened with the bookmark on each of them, the same way you would use it.
+`npm run bench:real` opens live home pages and clicks the bookmark on them, the same way you would. These four could be dragged sideways on 27 December 2026:
 
 | Site and window | Too wide by | Lines of CSS | Time | Fix it suggested |
 |---|---|---|---|---|
-| [apache.org](https://www.apache.org), 768px | 293px | 3,653 | 2.2 s | `width: 500px` → `max-width: 500px` on the search form inside the closed menu |
-| [nodejs.org](https://nodejs.org/en), 390px | 11px | 4,354 | 3.9 s | `left: auto; right: 0` on the hidden tooltip of the last sponsor logo |
-| [vuejs.org](https://vuejs.org), 768px | 8px | 3,732 | 8.4 s | `min-width: 0` on `.content`, a flex item |
+| [apache.org](https://www.apache.org), 768px | 293px | 3,653 | 2.0 s | `width: 500px` → `width: min(500px, 100%)` on the search form inside the closed menu |
+| [vuejs.org](https://vuejs.org), 768px | 8px | 3,732 | 8.1 s | `min-width: 0` on `.content`, a flex item |
 | [haskell.org](https://www.haskell.org), 768px | 6px | 2,528 | 1.6 s | `max-width: 100%` on `.container` |
-| [lesscss.org](https://lesscss.org), 768px | 2px | 3,354 | 1.6 s | `width: 750px` → `width: min(750px, 100%)` on `.container` |
+| [lesscss.org](https://lesscss.org), 768px | 2px | 3,346 | 1.4 s | `max-width: 100%` on `.container` |
 
-Each fix was tested on Culprit's copy of the page, at the width in the table and at 1280px. The overflow was gone and nothing else moved. The fixes have not been sent to the sites.
+Each fix was tested on Culprit's copy of the page, at 768px and at 1280px. The overflow was gone and nothing around the fix moved. The fixes have not been sent to the sites.
 
-It failed on two others that day. elixir-lang.org blocks other tabs, so the page never arrived. On r-project.org the copy did not have the 13px overflow that the real page has.
+It failed on two others that day. elixir-lang.org blocks other tabs, so the page never arrived. On r-project.org the copy did not have the 13px overflow that the real page has. All of it is in [`bench/real-sites.json`](bench/real-sites.json).
 
-The Node.js one is nasty to hunt by hand. Nothing you can see is too wide, and it moves: the logos keep changing order, so on some visits the page is fine at 390px and too wide at 360px. Culprit also cut that page down to a small example that still scrolls.
+The nastiest one comes and goes. Nothing you can see on the [Node.js home page](https://nodejs.org/en) is too wide, but its sponsor logos change order, and with some orders the page slid sideways by 4 to 11px on a phone that day. On later visits it was fine, so it is not in the table. Culprit went through the 4,354 lines of a broken visit and named a line of a tooltip nobody can see, on the logo at the edge. It also cut that page down to a small example that still scrolls.
 
 ![Culprit on the Node.js home page, naming a line of the hidden tooltip](docs/nodejs.png)
 
@@ -111,6 +110,7 @@ npm install               # Playwright, only for the ones below (they use your i
 npm run test:browser      # every flow, at six screen sizes
 npm run bench             # planted bugs
 npm run bench:so          # Stack Overflow questions
+npm run bench:real        # live sites
 ```
 
 | File | What it does |

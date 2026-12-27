@@ -152,9 +152,15 @@ export class Search {
       const now = this.live.boxes();
       const fine = !SYMPTOMS[this.symptom.type].measure(this.live.doc, this.symptom.el).broken;
       this.live.apply(new Set());
-      return { fine, ...this.compare(this.live.boxes(), now) };
+      const was = this.live.boxes();
+      // The edited box itself, at the width where nothing was wrong: a fix that squeezes it there has a price worth telling.
+      let own = null;
+      if (swap && !swap.decl.inline) try { own = [...this.live.doc.body.getElementsByTagName('*')].findIndex((e) => e.matches(swap.decl.selector)); } catch { /* a selector with ::before */ }
+      const size = own >= 0 && own !== null && Math.abs(was[own][2] - now[own][2]) > 1.5 ? [was[own][2], now[own][2]] : null;
+      const shut = own >= 0 && own !== null && !was[own][2];
+      return { fine, size, shut, ...this.compare(was, now) };
     });
-    return { after, moved: new Set([...here.moved, ...away.moved]).size, fineAway: away.fine, bent, shift: here.shift + away.shift };
+    return { after, moved: new Set([...here.moved, ...away.moved]).size, fineAway: away.fine, size: away.size, shut: away.shut, bent, shift: here.shift + away.shift };
   }
 
   get awayWidth() { return this.live.frameWidth >= 800 ? 390 : 1280; }
@@ -206,7 +212,11 @@ export class Search {
     const tries = [];
     const { CSS } = this.live.win;
     const valid = (text) => text.replace(/\s*!important/g, '').split(';').every((x) => { const i = x.indexOf(':'); return CSS.supports(x.slice(0, i).trim(), x.slice(i + 1).trim()); });
-    if (d) for (const text of swaps(d, type).filter(valid)) tries.push({ swap: { decl: d, text } });
+    // A new line does nothing if the same rule sets that property again further down.
+    // shortcut: later rules that override it are not checked, compare computed styles if that ever misleads.
+    const later = d ? this.live.decls.filter((x) => x.sheet === d.sheet && x.rule === d.rule && x.start > d.start && !(d.important && !x.important)).map((x) => x.prop) : [];
+    const counts = (text) => text.split(';').every((x) => !later.includes(x.slice(0, x.indexOf(':')).trim()));
+    if (d) for (const text of swaps(d, type).filter((t) => valid(t) && counts(t))) tries.push({ swap: { decl: d, text } });
     if (el) {
       for (let e = el, up = 0; e && e !== this.live.doc.body && up < 5; e = e.parentElement, up++) for (const text of [...additions(type, !answer), ...(type === 'sticky' && up ? ['display: contents'] : [])]) tries.push({ extra: `${selectorFor(e)} { ${text}; }` });
     }

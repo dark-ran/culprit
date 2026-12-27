@@ -1,5 +1,5 @@
 import { readPage, loadLinks, loadImports, NO_DOCTYPE, LivePage, describe, bring } from './page.js';
-import { SYMPTOMS, detect, complaints } from './symptoms.js';
+import { SYMPTOMS, detect, complaints, isVisible } from './symptoms.js';
 import { Search } from './engine.js';
 import { minimalPage } from './repro.js';
 import { why } from './why.js';
@@ -143,18 +143,23 @@ async function search() {
   busy = true;
   const mine = turn;
   const total = live.decls.length;
-  const num = h('b', { textContent: total }), label = h('span', { textContent: `of ${plural(total, 'line')} still under suspicion` });
+  const num = h('b', { textContent: total.toLocaleString('en') }), label = h('span', { textContent: `of ${plural(total, 'line')} still under suspicion` });
   show(h('h2', { textContent: 'Switching lines off…' }), h('div', { className: 'count', 'aria-hidden': 'true' }, num, label));
   stage.classList.add('testing');
   box.hidden = true;
-  let left = total, last = performance.now(), slow = 0;
+  let left = total, last = performance.now(), slow = 0, alone = false;
   const s = new Search(live, symptom, async ({ off, broken, swap }) => {
     if (mine !== turn) throw new Error('left');
     // A smaller set that is still broken: everything outside it is cleared.
     const kept = total - off.size;
-    if (!swap && broken && off.size && kept < left) {
+    if (off.size === 1 && !alone) { // done shrinking, or there was nothing to shrink: the page can be broken with no CSS at all
+      alone = true;
+      if (left === total) mark(new Set());
+      label.textContent = `${left === total ? 'lines' : `of ${plural(total, 'line')} under suspicion`}. Now switching them off one at a time`;
+    }
+    if (!swap && !alone && broken && kept && off.size && kept < left) {
       left = kept;
-      num.textContent = kept;
+      num.textContent = kept.toLocaleString('en');
       mark(off);
       // Each step down is shown for a moment. The first few carry most of the story.
       if (!calm.matches && slow++ < 14) { await new Promise((r) => setTimeout(r, 90)); last = performance.now(); return; }
@@ -228,6 +233,8 @@ function verdictFound(fresh = false) {
   const best = pick === 0 ? repairs[0] : null;
   const also = answers.filter((_, i) => i !== pick).slice(0, 6);
   const reason = set.length === 1 ? why(set[0], symptom.type, name, symptom.type === 'covered' && live.win.getComputedStyle(symptom.el).zIndex, symptom.type === 'covered' && hitBy(set[0])?.contains(symptom.el)) + measured(set[0]) : `Switching off just one of them changes nothing, because the ${set.length > 2 ? 'others still do' : 'other still does'} the damage. That is why this is so hard to find by hand.`;
+  const target = hitBy(set[0]);
+  const unseen = target && !isVisible(target);
   const hidden = !symptom.el && symptom.near && /::?(before|after)/.test(set[0].selector) ? ` This is ${ghost(symptom.near, /before$/.test(set[0].selector) ? /before/ : /after$/.test(set[0].selector) ? /after/ : /./)}.` : '';
   show(
     h('h2', { textContent: set.length === 1 ? 'Found it. This line did it.' : `Found it. It takes ${set.length} lines to break this page.` }),
@@ -236,7 +243,7 @@ function verdictFound(fresh = false) {
     h('p', { textContent: reason + hidden }),
     !answer.fineAway && h('p', { className: 'soft', textContent: `At ${result.search.awayWidth}px the page is still broken without ${set.length > 1 ? 'these lines' : 'this line'}. Look there next.` }),
     best && h('details', { open: true }, h('summary', { textContent: 'A gentler fix than deleting it' }), h('div', { className: 'fix' }, diff(best, set[0]), copyButton('Copy fix', () => best.swap ? `/* ${set[0].selector}, line ${set[0].line} of ${live.sheets[set[0].sheet].name}. Replaces ${line(set[0])} */\n${best.swap.text};` : best.extra)),
-      h('p', { className: 'soft', textContent: `Tested at ${width}px${best.fineAway ? ` and ${result.search.awayWidth}px` : ''}: the problem is gone and ${best.moved ? plural(best.moved, 'other element') + ' moved' : 'nothing else moved'}.${best.bent ? ' A ::before or ::after changes shape, so look at it once.' : ''}${best.worse ? ` At ${result.search.awayWidth}px it is not enough.` : ''}${/:nth-child/.test(best.extra) ? ' It counts elements to find this one, so give it a class of its own if the order can change.' : ''}` })),
+      h('p', { className: 'soft', textContent: `Tested at ${width}px${best.fineAway ? ` and ${result.search.awayWidth}px` : ''}: the problem is gone and ${best.moved ? plural(best.moved, 'other element') + ' moved' : 'nothing around it moved'}.${unseen ? ' It is hidden right now, so open it and look once.' : best.shut ? ` At ${result.search.awayWidth}px this part is closed, so open it there and look once.` : ''}${best.bent ? ' A ::before or ::after changes shape, so look at it once.' : ''}${best.size ? ` At ${result.search.awayWidth}px, ${short(set[0].selector)} itself goes from ${Math.round(best.size[0])}px to ${Math.round(best.size[1])}px wide.` : ''}${best.worse ? ` At ${result.search.awayWidth}px it is not enough.` : ''}${/:nth-child/.test(best.extra) ? ' It counts elements to find this one, so give it a class of its own if the order can change.' : ''}` })),
     h('div', { className: 'actions' }, reproButton(set), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(off, best) })),
     also.length > 0 && h('details', {}, h('summary', { textContent: `${plural(also.length, 'other way')} to fix it` }), pick === 0 && h('p', { className: 'soft', textContent: 'Culprit names the one that disturbs the rest of the page least.' }), h('ul', { className: 'others' }, also.map((a) => h('li', {}, h('button', { className: 'link', type: 'button', onclick: () => { result.pick = answers.indexOf(a); verdictFound(); } }, h('code', { textContent: a.set.map((d) => `${short(d.selector)} { ${line(d)} }`).join('  +  ') })), h('span', { className: 'soft', textContent: a.moved ? `moves ${plural(a.moved, 'other element')}` : 'moves nothing else' }))))),
     h('p', { className: 'soft', textContent: `Tested ${plural(tests, 'version')} of this page${result.capped ? '. The search ran out of time, so there may be better answers' : ''}.` }),
@@ -258,7 +265,7 @@ function verdictMarkup() {
     h('p', { textContent: result.idle ? `${name} asks for z-index ${live.win.getComputedStyle(symptom.el).zIndex}, but z-index only works on positioned elements, and this one isn’t. With this line it is:`
       : room ? `${room}${best ? ' This line gets it out:' : ' Put it next to the content it should stay with, not in a box of its own.'}`
       : `${result.survivors ? 'Switching off lines one by one, and in the likely pairs, didn’t fix it.' : 'The page is broken even with every line switched off.'} The content itself is the problem${best ? ', and one line is missing that would handle it:' : '.'}` }),
-    best ? [h('div', { className: 'lines' }, diff(best)), h('p', { className: 'proof ok', textContent: `${tell(best.after, false)} ${best.moved ? plural(best.moved, 'other element') + ' moved.' : 'Nothing else moved.'}` }),
+    best ? [h('div', { className: 'lines' }, diff(best)), h('p', { className: 'proof ok', textContent: `${tell(best.after, false)} ${best.moved ? plural(best.moved, 'other element') + ' moved.' : 'Nothing around it moved.'}` }),
       h('div', { className: 'actions' }, copyButton('Copy fix', () => best.extra), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(new Set(), best) }))]
       : !room && h('p', { textContent: 'None of the usual additions fixed it either. Check the size of images, long words and fixed-size elements in the HTML.' }),
     h('p', { className: 'soft', textContent: `Tested ${plural(result.tests, 'version')} of this page.` }),

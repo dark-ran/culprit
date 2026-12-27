@@ -1,0 +1,86 @@
+[
+ {
+  "site": "www.apache.org",
+  "width": 768,
+  "date": "2026-12-27",
+  "visits": 1,
+  "scrollsBy": 293,
+  "says": "The page scrolls sideways",
+  "lines": 3653,
+  "seconds": 2,
+  "line": "width: 500px; in .navbar-nav > li > .dropdown-menu.search-form, line 457 of styles.css",
+  "fix": "width: min(500px, 100%);",
+  "after": "The page fits its 768px window. No more sideways scroll."
+ },
+ {
+  "site": "nodejs.org/en",
+  "width": 390,
+  "date": "2026-12-27",
+  "visits": 6,
+  "scrollsBy": 0,
+  "says": "Nothing is obviously broken at this width"
+ },
+ {
+  "site": "nodejs.org/en",
+  "width": 360,
+  "date": "2026-12-27",
+  "visits": 6,
+  "scrollsBy": 0,
+  "says": "Nothing is obviously broken at this width"
+ },
+ {
+  "site": "vuejs.org",
+  "width": 768,
+  "date": "2026-12-27",
+  "visits": 1,
+  "scrollsBy": 8,
+  "says": "The page scrolls sideways",
+  "lines": 3732,
+  "seconds": 8.1,
+  "line": "margin-right: 10px; in .DocSearch-Button .DocSearch-Search-Icon in @media (width>=768px), line 2515 of style.Dx8eLWZJ.css (unminified)",
+  "fix": ".content { min-width: 0; }",
+  "after": "The page fits its 768px window. No more sideways scroll."
+ },
+ {
+  "site": "www.haskell.org",
+  "width": 768,
+  "date": "2026-12-27",
+  "visits": 1,
+  "scrollsBy": 6,
+  "says": "The page scrolls sideways",
+  "lines": 2528,
+  "seconds": 1.6,
+  "line": "margin-left: auto; in .container, line 632 of hl.css (unminified)",
+  "fix": ".container { max-width: 100%; }",
+  "after": "The page fits its 768px window. No more sideways scroll."
+ },
+ {
+  "site": "lesscss.org",
+  "width": 768,
+  "date": "2026-12-27",
+  "visits": 1,
+  "scrollsBy": 2,
+  "says": "The page scrolls sideways",
+  "lines": 3346,
+  "seconds": 1.4,
+  "line": "padding: 15px 20px; in .banner, line 6352 of index.css",
+  "fix": ".container { max-width: 100%; }",
+  "after": "The page fits its 768px window. No more sideways scroll."
+ },
+ {
+  "site": "elixir-lang.org",
+  "width": 360,
+  "date": "2026-12-27",
+  "visits": 1,
+  "scrollsBy": 12,
+  "says": "The page never arrived"
+ },
+ {
+  "site": "www.r-project.org",
+  "width": 320,
+  "date": "2026-12-27",
+  "visits": 1,
+  "scrollsBy": 13,
+  "says": "Nothing is obviously broken at this width"
+ }
+]
