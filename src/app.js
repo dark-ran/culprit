@@ -81,17 +81,19 @@ function setPan(y) {
 
 function look() {
   const found = detect(live.doc);
-  if (found.length === 1) return accuse(found[0]);
+  if (found.length === 1) { accuse(found[0]); return 1; }
   symptom = null;
   drawBox();
   if (found.length) {
     show(h('h2', { textContent: `${found.length} things are wrong with this page` }),
       h('div', { className: 'choice' }, found.slice(0, 6).map((f) => h('button', { className: 'button', type: 'button', textContent: SYMPTOMS[f.type].title(f.el), onclick: () => accuse(f) }))), notes());
-    return;
+    return found.length;
   }
   const loose = looseSticky();
+  // The frame has no scrollbar, so that a phone is as wide as a phone. On a desktop, 100vw includes the scrollbar.
+  const full = width > 600 && live.doc.documentElement.scrollHeight > height && live.decls.find((d) => /^(min-)?width$/.test(d.prop) && /^100vw$/.test(d.value));
   show(h('h2', { textContent: 'Nothing is obviously broken at this width' }),
-    h('p', { textContent: `It doesn’t scroll sideways, and nothing with a z-index is covered by something that asks for less.${loose ? ` ${describe(loose.el)} is sticky but scrolls away with the page, which can be on purpose.` : ''} If something still looks wrong, pick it yourself, or try another screen width.` }),
+    h('p', { textContent: `It doesn’t scroll sideways, and nothing with a z-index is covered by something that asks for less.${loose ? ` ${describe(loose.el)} is sticky but scrolls away with the page, which can be on purpose.` : ''}${full ? ` One thing to know: ${short(full.selector)} is 100vw wide, and that includes the scrollbar. On a computer where scrollbars take up room, the page does scroll sideways by that much. Use width: 100% there.` : ''} If something still looks wrong, pick it yourself, or try another screen width.` }),
     h('div', { className: 'actions' }, loose && h('button', { className: 'button', type: 'button', textContent: `Why doesn’t ${describe(loose.el)} stick?`, onclick: () => accuse(loose) }), h('button', { className: 'button button--solid', type: 'button', textContent: 'Pick an element', onclick: () => setPointing(true) }), hiddenPicker()), notes());
 }
 
@@ -308,7 +310,7 @@ function verdictMarkup() {
       : `${result.survivors ? 'Switching off lines one by one, and in the likely pairs, didn’t fix it.' : 'The page is broken even with every line switched off.'} ${best ? 'One line is missing that would handle it:' : result.survivors ? 'It may take more lines at once than Culprit could try, or the content is simply too big.' : 'The content itself is the problem.'}` }),
     best ? [h('div', { className: 'lines' }, diff(best)), h('p', { className: 'proof ok', textContent: `${tell(best.after, false)} ${best.moved ? plural(best.moved, 'other element') + ' moved.' : 'Nothing around it moved.'}` }),
       h('div', { className: 'actions' }, copyButton('Copy fix', () => best.extra), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(new Set(), best) }))]
-      : !room && h('p', { textContent: 'None of the usual additions fixed it either. Check the size of images, long words and fixed-size elements in the HTML.' }),
+      : !room && h('p', { textContent: `None of the usual additions fixed it either. ${symptom.type === 'missing' ? 'Look for a hidden attribute in the HTML, or a script that was meant to show it.' : symptom.type === 'covered' ? 'Look at the order of the elements in the HTML.' : 'Check the size of images, long words and fixed-size elements in the HTML.'}` }),
     h('p', { className: 'soft', textContent: `Tested ${plural(result.tests, 'version')} of this page.` }),
   );
 }
@@ -339,8 +341,7 @@ function keepFix(off, fix) {
   if (fix) live.keep(new Set(), fix.swap, fix.extra); else live.keep(off);
   result = null;
   renderCode();
-  look();
-  if (!symptom) verdict.querySelector('h2').textContent = 'Fixed. Nothing else is obviously broken at this width.';
+  if (!look()) verdict.querySelector('h2').textContent = 'Fixed. Nothing else is obviously broken at this width.';
   refocus();
 }
 

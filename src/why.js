@@ -22,6 +22,7 @@ export function why(d, type, name, z, role) {
       if (/^(transform|translate|scale|rotate)$/.test(p)) return `${CONTEXT[p]} can move a box, and it also paints the box in the same layer as positioned ones. Together that puts ${d.selector} over ${name}.`;
       if (CONTEXT[p]) return `${CONTEXT[p]} paints ${d.selector} in the same layer as positioned boxes, where the one that comes later in the HTML wins. That puts it over ${name}.`;
       if (p === 'z-index') return `This lifts ${d.selector} above the layer that ${name} lives in.`;
+      if (p === 'position' && v === 'fixed') return `This takes ${d.selector} out of the page and pins it to the window, so the content starts underneath it.`;
       if (p === 'position') return `Positioned boxes are painted over unpositioned ones, and this line makes ${d.selector} positioned.`;
     }
     return 'This line is what places the two boxes on top of each other.';

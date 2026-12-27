@@ -79,6 +79,8 @@ export function overflowing(doc) {
   return found.filter((f) => f.right > far - 1).map((f) => f.el).filter((el, _, all) => !all.some((o) => o !== el && o.contains(el)));
 }
 
+const CLEAR = /^(transparent|rgba\(.*, 0\))$/;
+
 // Whether anything can be seen of what lies on top. A clear layer over a label hides nothing.
 function paints(top, el) {
   if (opacityOf(top) <= 0.05) return false;
@@ -87,12 +89,12 @@ function paints(top, el) {
     let below = false;
     for (let e = el; e !== top; e = e.parentElement) below ||= +css(e).zIndex < 0;
     const s = css(top);
-    return below && (s.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor));
+    return below && (s.backgroundImage !== 'none' || !CLEAR.test(s.backgroundColor));
   }
   if (/^(img|video|canvas|picture|iframe)$/.test(top.localName) || top.ownerSVGElement) return true;
   for (let e = top; e && !e.contains(el); e = e.parentElement) {
     const s = css(e);
-    if (s.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor)) return true;
+    if (s.backgroundImage !== 'none' || !CLEAR.test(s.backgroundColor)) return true;
   }
   return false;
 }
@@ -112,10 +114,21 @@ function locate(doc) {
   return at;
 }
 
+// Of a box without a background, only what is in it can be covered: the words of a heading, not the empty rest of its line.
+function inkRect(el) {
+  const b = clippedRect(el), s = css(el);
+  if (!el.childNodes.length || s.backgroundImage !== 'none' || !CLEAR.test(s.backgroundColor)) return b;
+  const range = el.ownerDocument.createRange();
+  range.selectNodeContents(el);
+  const r = range.getBoundingClientRect();
+  if (r.width < 1 || r.height < 1) return b;
+  return { left: Math.max(b.left, r.left), right: Math.min(b.right, r.right), top: Math.max(b.top, r.top), bottom: Math.min(b.bottom, r.bottom) };
+}
+
 function topAt(el) {
   const doc = el.ownerDocument, w = doc.defaultView;
-  let b = clippedRect(el);
-  if (b.top < 0 || b.bottom > w.innerHeight || b.left < 0 || b.right > w.innerWidth) { bring(el); b = clippedRect(el); }
+  let b = inkRect(el);
+  if (b.top < 0 || b.bottom > w.innerHeight || b.left < 0 || b.right > w.innerWidth) { bring(el); b = inkRect(el); }
   const x0 = Math.max(b.left, 0), x1 = Math.min(b.right, doc.documentElement.clientWidth), y0 = Math.max(b.top, 0), y1 = Math.min(b.bottom, w.innerHeight);
   if (x1 - x0 < 1 || y1 - y0 < 1) return null;
   let hidden = 0, total = 0;

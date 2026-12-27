@@ -100,6 +100,7 @@ The nastiest one comes and goes. Nothing you can see on the [Node.js home page](
 ## What it can't do
 
 - It knows five kinds of broken: scrolls sideways, sticks out sideways from its parent, covered, missing, doesn't stick. "It looks ugly" is not one of them.
+- Its test window has no scrollbar. A `width: 100vw` that is too wide only because of the scrollbar gets a note, not a verdict.
 - Covered means that a box with a background or a picture lies on top. Text that runs into other text goes unnoticed.
 - Line numbers are for the CSS the browser got. If yours is built from Sass or Tailwind, search your source for the selector it names.
 - It tests the page as it is right now. Bugs that need a hover, an open menu or a script have to be on screen when you click the bookmark.

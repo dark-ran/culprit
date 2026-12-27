@@ -38,6 +38,7 @@ export class Search {
     if (m.broken) return false;
     // Something else may still be too wide, but this change has to have made the page narrower.
     if (this.symptom.type === 'scroll' && m.amount > 1 && m.amount > this.before.amount - 1) return false;
+    if (this.symptom.type === 'covered' && m.amount > 0.05) return false; // half out from under is not out
     const { el, type } = this.symptom;
     return !el || type === 'missing' || !this.seen || isVisible(el);
   }
@@ -109,10 +110,21 @@ export class Search {
       capped = true; // what has been judged so far still counts
     }
     // Without `content` a ::before is gone altogether, which fixes nothing.
-    const erases = (a) => a.set.some((d) => d.prop === 'content');
+    // And squeezing a fixed bar to one side uncovers things, but nobody wants that.
+    this.live.apply(new Set());
+    const bar = !!this.bar();
+    const erases = (a) => a.set.some((d) => d.prop === 'content' || (bar && d.prop !== 'position'));
     ranked.sort((a, b) => a.set.length - b.set.length || erases(a) - erases(b) || a.moved - b.moved || usual(this.symptom.type, a.set[0]) - usual(this.symptom.type, b.set[0]) || a.shift - b.shift);
     this.live.apply(new Set());
     return { status: ranked.length ? 'found' : capped ? 'capped' : 'markup', survivors, answers: ranked, tests: this.searchTests, before: full, capped };
+  }
+
+  // The bar pinned to the window that covers an element which never asked to be on top.
+  bar() {
+    const { el, type } = this.symptom, css = (e) => this.live.win.getComputedStyle(e);
+    let bar = type === 'covered' ? this.before.cover : null;
+    while (bar && css(bar).position !== 'fixed') bar = bar.parentElement;
+    return bar && !bar.contains(el) && !(+css(el).zIndex > 0) ? bar : null;
   }
 
   // A z-index that does nothing, because its element is neither positioned nor a flex or grid item.
@@ -232,7 +244,10 @@ export class Search {
     const later = d ? this.live.decls.filter((x) => x.sheet === d.sheet && x.rule === d.rule && x.start > d.start && !(d.important && !x.important)).map((x) => x.prop) : [];
     const counts = (text) => text.split(';').every((x) => !later.includes(x.slice(0, x.indexOf(':')).trim()));
     if (d) for (const text of swaps(d, type).filter((t) => valid(t) && counts(t))) tries.push({ swap: { decl: d, text } });
-    if (el) {
+    // A bar that stays on screen is meant to be on top. The content has to start below it, not climb over it.
+    const bar = this.bar();
+    if (bar) tries.push({ extra: `body { padding-top: ${Math.ceil(bar.getBoundingClientRect().bottom)}px; }` });
+    else if (el) {
       for (let e = el, up = 0; e && e !== this.live.doc.body && up < 5; e = e.parentElement, up++) for (const text of [...additions(type, !answer), ...(type === 'sticky' && up ? ['display: contents'] : [])]) {
         // Something already positioned stays the way it is: `position: relative` would unstick a sticky header.
         const placed = type === 'covered' && this.live.win.getComputedStyle(e).position !== 'static';
@@ -289,7 +304,7 @@ function swaps(d, type) {
   const out = [];
   if (type === 'scroll' || type === 'sticksOut') {
     if (d.prop === 'min-width') out.push(`min-width: min(${v}, 100%)`, `box-sizing: border-box; min-width: min(${v}, 100%)`);
-    if (/^(width|inline-size)$/.test(d.prop) && /\d/.test(v)) out.push(`box-sizing: border-box; ${d.prop}: ${v}`, ...(/%/.test(v) ? [] : [`max-width: ${v}`]), `width: min(${v}, 100%)`, 'width: 100%');
+    if (/^(width|inline-size)$/.test(d.prop) && /\d/.test(v)) out.push(`box-sizing: border-box; ${d.prop}: ${v}`, ...(/%|vw/.test(v) ? [] : [`max-width: ${v}`]), `width: min(${v}, 100%)`, 'width: 100%');
     if (/max-content/.test(v)) out.push(`${d.prop}: ${v.replace(/max-content/g, 'fit-content')}`);
     if (d.prop === 'white-space') out.push('white-space: normal');
     if (/^grid-template(-columns)?$/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/repeat\(\s*\d+\s*,\s*minmax\(\s*([\d.]+\w+)\s*,/g, 'repeat(auto-fit, minmax(min($1, 100%),')}`, `${d.prop}: ${v.replace(/(^|[\s,(])(\d*\.?\d+fr)/g, '$1minmax(0, $2)')}`, `${d.prop}: ${v.replace(/minmax\(\s*([\d.]+\w+)\s*,/g, 'minmax(min($1, 100%),')}`);

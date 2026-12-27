@@ -410,6 +410,28 @@ checks['css pasted with its style tags'] = async (p) => {
   await own(p, '<div class="a">x</div>', '<style>\n.a { width: 700px; }\n</style>');
   assert.match(await find(p), /width: 700px;/);
 };
+checks['a heading under a fixed header'] = async (p) => {
+  for (const [link, more] of [['Logo', ''], ['Fernway Plant Shop', 'header a{color:#fff}']]) {
+    await p.goto('about:blank');
+    await own(p, `<header><a href="#">${link}</a></header><h1>Page title</h1>${'<p>Text text text.</p>'.repeat(60)}`, `body{margin:0}\nheader{position:fixed;top:0;left:0;right:0;height:60px;background:#222}\nh1{margin:0;padding:10px}\n${more}`);
+    await pick(p, 'h1');
+    const said = await find(p);
+    assert.match(said, /position: fixed;[\s\S]*pins it to the window[\s\S]*body \{ padding-top: 60px; \}/);
+    assert.doesNotMatch(said, /position: relative/);
+  }
+};
+checks['keeping one fix of three does not say all is well'] = async (p) => {
+  await own(p, `<div class="a">a</div><div class="menu"><div class="drop">Dropdown item</div></div><div class="banner">Banner</div><div class="m2"><div class="d2">Second menu</div></div><div class="b2">Banner</div>`, 'body{margin:0}.a{width:700px}\n.menu,.m2{position:relative;z-index:1}.drop,.d2{position:absolute;z-index:99;background:#fff;top:0;height:30px;width:200px}.banner,.b2{position:relative;z-index:2;background:#f00;height:80px}');
+  await p.locator('.choice button', { hasText: 'scrolls sideways' }).click();
+  await find(p);
+  await p.getByText('Keep the fix and look again').click();
+  assert.match(await text(p), /2 things are wrong/);
+};
+checks['100vw and the scrollbar'] = async (p) => {
+  await own(p, '<div class="hero">Hero</div><p style="height:3000px">x</p>', 'body{margin:0}.hero{width:100vw}');
+  await p.click('#widths [data-w="1280"]');
+  await p.waitForFunction(() => /includes the scrollbar/.test(document.querySelector('#verdict').textContent));
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));
