@@ -445,6 +445,22 @@ checks['dots at the end of a line are kept'] = async (p) => {
   await own(p, '<div class="row"><img width=40 height=40><div class="t"><p class="n">A very long file name that should be cut off with dots because it never fits on a phone screen.pdf</p></div></div>', '.row{display:flex;gap:8px}\n.n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}');
   assert.match(await find(p), /\.t \{ min-width: 0; \}/);
 };
+checks['sticky under an overflow that was hiding something wide'] = async (p) => {
+  await own(p, `<div class="page"><header class="h">Head</header>${'<p>Some text here and more text to fill.</p>'.repeat(60)}<div class="wide">banner</div></div>`, '.page{overflow-x:hidden}\n.h{position:sticky;top:0;background:#fff}\n.wide{width:600px}');
+  assert.match(await find(p), /overflow-x: hidden;[\s\S]*overflow-x: clip/);
+};
+checks['minimal example: a line that also moves the box'] = async (p) => {
+  await own(p, '<div class="head"><div class="drop">Dropdown option one</div></div><div class="hero">Hero</div>', '.head{transform:translateZ(0);height:30px}\n.drop{position:absolute;z-index:999;background:#fff;top:20px;height:60px;width:200px}\n.hero{position:relative;height:200px;background:orange}');
+  await find(p);
+  assert.match((await example(p)).html, /the culprit/);
+};
+checks['fixes that hurt are not offered first'] = async (p) => {
+  await own(p, '<nav class="n"><a>Home</a><a>Products</a><a>Pricing</a><a>Documentation</a><a>Contact us</a></nav>', '.n{display:flex;\ngap:40px;\npadding:10px}');
+  assert.match(await find(p), /flex-wrap: wrap/);
+  await p.goto('about:blank');
+  await own(p, '<div class="w"><div class="row">Row text</div></div>', 'body{margin:0}\n.row{margin:0 -30px;background:#ccc}');
+  assert.doesNotMatch(await find(p), /max-width: 100%/);
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));

@@ -6,7 +6,7 @@
 //     part of the page. A line is guilty if that alone fixes the page. (CSS lines can cancel each other out, so step 1 alone can miss one.)
 //  3. If no single line is enough, the page is broken twice: switch one survivor off, shrink again, and look for pairs and triples.
 //  4. Judge: rank the guilty by how much of the rest of the page moves without them, on a phone and on a desktop.
-import { SYMPTOMS, isVisible, pageOverflow } from './symptoms.js';
+import { SYMPTOMS, isVisible } from './symptoms.js';
 import { selectorFor, exactly } from './page.js';
 
 const LIMIT = 6000; // tests
@@ -36,7 +36,6 @@ export class Search {
   async fixes(off, swap, extra) {
     const m = await this.test(off, swap, extra);
     if (m.broken) return false;
-    if (this.over !== undefined && this.symptom.type !== 'scroll' && pageOverflow(this.live.doc) > this.over + 1) return false; // no trading one bug for another
     // Something else may still be too wide, but this change has to have made the page narrower.
     if (this.symptom.type === 'scroll' && m.amount > 1 && m.amount > this.before.amount - 1) return false;
     if (this.symptom.type === 'covered' && m.amount > 0.05) return false; // half out from under is not out
@@ -83,7 +82,6 @@ export class Search {
     const full = await this.test(new Set());
     if (!full.broken) return { status: 'fine', tests: this.tests };
     this.before = full;
-    this.over = pageOverflow(this.live.doc);
     this.seen = !!this.symptom.el && isVisible(this.symptom.el);
     this.boxes = this.live.boxes();
     this.shapes = this.live.shapes();
@@ -267,19 +265,27 @@ export class Search {
       tries.push({ extra: `${exactly(near)}${p} { left: auto; right: 0; transform: none; translate: none; }` });
     }
     this.tests = this.spent = 0;
+    // Boxes next to the element that are narrower than what is in them, so that their text runs into the next one.
+    const tight = () => (el ? [...el.parentElement.children].filter((e) => e.scrollWidth > e.clientWidth + 1 && this.live.win.getComputedStyle(e).overflowX === 'visible').length : 0);
+    const was = tight();
     try {
       for (const t of tries) {
         const off = new Set(t.swap ? [d] : []);
         if (!(await this.fixes(off, t.swap, t.extra))) continue;
+        const left = type === 'scroll' && el ? el.getBoundingClientRect().left + this.live.win.scrollX : 0;
+        if (left < -1) continue; // it still hangs out on the left, where nobody can scroll to
+        // Breaking anywhere is for web addresses. It would cut ordinary words in half.
+        const chops = /overflow-wrap/.test(t.extra) && Math.max(...el.textContent.split(/\s+/).map((x) => x.length)) <= 20;
+        const spills = /^(scroll|sticksOut)$/.test(type) && tight() > was;
         const r = await this.judge(off, t.swap, t.extra);
-        out.push({ ...t, ...r, worse: !r.fineAway && !!answer?.fineAway }); // worse than deleting the line
+        out.push({ ...t, ...r, chops, spills, worse: !r.fineAway && !!answer?.fineAway }); // worse than deleting the line
       }
     } catch (e) { if (e.message !== 'limit') throw e; }
     // Changing the guilty line beats adding a new one, and hiding the overflow comes last.
     // When something sticks out of its parent, making the parent bigger is no answer either.
     const theirs = type === 'sticksOut' && d && !d.inline && !el.matches(d.selector.replace(/::?(before|after)\b/g, ''));
     const kind = (r) => (r.swap ? (theirs ? 3 : 0) : /overflow-x|contents/.test(r.extra) ? 2 : 1);
-    out.sort((a, b) => a.worse - b.worse || a.bent - b.bent || kind(a) - kind(b) || (kind(a) === 2 ? a.up - b.up : 0) || a.moved - b.moved || a.shift - b.shift);
+    out.sort((a, b) => a.worse - b.worse || (a.chops || a.spills) - (b.chops || b.spills) || a.bent - b.bent || kind(a) - kind(b) || (kind(a) === 2 ? a.up - b.up : 0) || a.moved - b.moved || a.shift - b.shift);
     this.live.apply(new Set());
     return out;
   }

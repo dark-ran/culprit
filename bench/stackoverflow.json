@@ -130,7 +130,7 @@
   "symptom": "sticksOut",
   "status": "found",
   "line": ".page { width: 280px }",
-  "fix": ".my-table { overflow-wrap: anywhere; }",
+  "fix": "width: 100%",
   "others": [],
   "verdict": "other"
  },

@@ -38,7 +38,7 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
     const was = watch && place();
     return (await search.fixes(without)) && (!stays || near(was, place())) && (symptom.type !== 'scroll' || pageOverflow(live.doc) <= limit);
   };
-  if (watch) { const was = place(); await search.test(new Set(mine)); stays = near(was, place()); }
+  if (watch) { await search.test(new Set()); const was = place(); await search.test(new Set(mine)); stays = near(was, place()); }
   // Take elements out one at a time, outermost first, and put back the ones the bug needs.
   if (symptom.type === 'sticky') { // one tall block can stand in for everything that made the page long
     const tall = live.doc.createElement('div');
