@@ -11,17 +11,15 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
   search.seen = !!el && isVisible(el);
   const mine = guilty.map((g) => live.decls.find((d) => d.sheet === g.sheet && d.start === g.start));
   if (!search.before.broken || mine.includes(undefined)) return null;
-  let keep = await search.repro(mine);
+  search.patience = 20000;
+  let keep = live.decls;
   const shows = async (lines = keep) => {
     const others = new Set(live.decls.filter((d) => !lines.includes(d)));
     const without = new Set([...others, ...mine]);
     const m = await search.test(others);
     return m.broken && search.same(m) && search.fixes(without);
   };
-  if (!(await shows())) return null;
-
-  // Take elements out one at a time, biggest first, and put back the ones the bug needs.
-  search.tests = search.spent = 0;
+  // Take elements out one at a time, outermost first, and put back the ones the bug needs.
   if (symptom.type === 'sticky') { // one tall block can stand in for everything that made the page long
     const tall = live.doc.createElement('div');
     tall.setAttribute('style', 'height: 200vh');
@@ -46,7 +44,12 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
       child.append(...kids);
     }
   };
+  if (!(await shows())) return null;
+  await visit(live.doc.body); // with the page small, every test after this is quick
+  keep = await search.repro(mine);
+  if (!(await shows())) return null;
   try {
+    search.tests = search.spent = 0;
     await visit(live.doc.body);
     // Lines that only mattered to elements that are now gone.
     for (const d of keep.filter((x) => !mine.includes(x))) { const fewer = keep.filter((x) => x !== d); if (await shows(fewer)) keep = fewer; }

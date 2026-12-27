@@ -19,10 +19,11 @@ export class Search {
     this.onTest = onTest;
     this.tests = 0;
     this.spent = 0;
+    this.patience = PATIENCE;
   }
 
   async test(off, swap, extra) {
-    if (++this.tests > LIMIT || this.spent > PATIENCE) throw new Error('limit');
+    if (++this.tests > LIMIT || this.spent > this.patience) throw new Error('limit');
     const t = performance.now();
     this.live.apply(off, swap, extra);
     const m = SYMPTOMS[this.symptom.type].measure(this.live.doc, this.symptom.el);
