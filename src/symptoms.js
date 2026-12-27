@@ -211,7 +211,7 @@ export function detect(doc) {
 }
 
 // A sticky element inside a real scroll area (one that has something to scroll) sticks to that area, which is fine.
-function insideScroller(el) {
+export function insideScroller(el) {
   for (let p = el.parentElement; p && p !== el.ownerDocument.body; p = p.parentElement) {
     if (/auto|scroll/.test(css(p).overflowY) && p.scrollHeight > p.clientHeight + 4) return true;
   }

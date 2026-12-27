@@ -1,7 +1,7 @@
 // Builds the smallest page that still shows the bug: only the guilty lines, the lines they need, and the elements they need.
 import { LivePage } from './page.js';
 import { Search } from './engine.js';
-import { SYMPTOMS, isVisible } from './symptoms.js';
+import { SYMPTOMS, isVisible, pageOverflow } from './symptoms.js';
 
 export async function minimalPage(frame, page, symptom, path, nearPath, guilty) {
   const live = await new LivePage(frame).load(page);
@@ -18,13 +18,16 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
   const near = (a, b) => Math.abs(a[0] - b[0]) < 3 && Math.abs(a[1] - b[1]) < 3;
   const watch = symptom.type === 'covered';
   let stays = false;
+  // Without the guilty line the small page must fit too, not just the element that was named.
+  await search.test(new Set(mine));
+  const limit = Math.max(1, pageOverflow(live.doc));
   const shows = async (lines = keep) => {
     const others = new Set(live.decls.filter((d) => !lines.includes(d)));
     const without = new Set([...others, ...mine]);
     const m = await search.test(others);
     if (!m.broken || !search.same(m)) return false;
     const was = watch && place();
-    return (await search.fixes(without)) && (!stays || near(was, place()));
+    return (await search.fixes(without)) && (!stays || near(was, place())) && (symptom.type !== 'scroll' || pageOverflow(live.doc) <= limit);
   };
   if (watch) { const was = place(); await search.test(new Set(mine)); stays = near(was, place()); }
   // Take elements out one at a time, outermost first, and put back the ones the bug needs.
@@ -86,11 +89,11 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
   const html = `<!doctype html>\n<meta name="viewport" content="width=device-width">\n${css ? `<style>\n${css}</style>\n` : ''}${body}\n`;
 
   // Load the result from scratch and measure it, so what gets copied is known to work.
-  const broken = async (sheet) => {
+  const broken = async (sheet, whole) => {
     const again = await new LivePage(frame).load({ html: html.replace(/<style>[\s\S]*?<\/style>/, '<style data-culprit-sheet="0"></style>'), sheets: css ? [{ name: 'repro', css: sheet }] : [] });
-    return SYMPTOMS[symptom.type].measure(again.doc, el ? again.doc.body.getElementsByTagName('*')[at] : null).broken;
+    return SYMPTOMS[symptom.type].measure(again.doc, el && !(whole && symptom.type === 'scroll') ? again.doc.body.getElementsByTagName('*')[at] : null).broken;
   };
-  const ok = (await broken(css)) && (inline || !(await broken(css.replace(/^.*\/\* the culprit \*\/$/gm, ''))));
+  const ok = (await broken(css)) && (inline || !(await broken(css.replace(/^.*\/\* the culprit \*\/$/gm, ''), true)));
   return ok ? { html, lines: html.trim().split('\n').length } : null;
 }
 

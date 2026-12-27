@@ -163,6 +163,7 @@ checks['picking with the keyboard'] = async (p) => {
   assert.match(await p.innerText('#verdict h2'), /\?$/);
   await p.keyboard.press('Escape');
   assert.equal(await p.getAttribute('#point', 'aria-pressed'), 'false');
+  assert.doesNotMatch(await p.innerText('#verdict h2'), /\?$/);
   await p.keyboard.press('Enter');
   await p.keyboard.press('ArrowDown');
   await p.keyboard.press('Enter');
@@ -222,6 +223,36 @@ checks['minimal example: after keeping a fix in a style attribute'] = async (p) 
   const { see, fixed, html } = await example(p);
   assert.equal(await see(html, wide), true);
   assert.equal(await see(fixed, wide), false);
+};
+checks['minimal example: nothing else sticks out once the line is gone'] = async (p) => {
+  await own(p, '<div class="r"><div class="a">A</div><div class="c"><pre>const aVeryLongVariableName = anotherVeryLongFunctionName(withArguments, andMoreArguments, more);</pre></div></div>', 'body{margin:0}\n.r{display:flex}\n.a{width:50px}\n.c{flex:1}\npre{overflow:auto}');
+  await find(p);
+  const { html, see, fixed } = await example(p);
+  assert.equal(await see(html, wide), true);
+  assert.equal(await see(fixed, wide), false);
+};
+checks['sticky without top, or without room, is not called fine'] = async (p) => {
+  for (const [html, css, says] of [
+    ['<div><header class="h">Head</header><div class="long">x</div></div>', 'body{margin:0}\n.h{position:sticky}\n.long{height:2000px}', /no top value[\s\S]*top: 0/],
+    ['<div class="w"><header class="h">Head</header></div><div class="long">x</div>', '.h{position:sticky;top:0}\n.long{height:2000px}', /no room left/],
+    ['<div class="l"><aside class="h">side</aside><main class="long">main</main></div>', '.l{display:flex}\n.h{position:sticky;top:0;width:80px}\n.long{height:2000px}', /display: flex|align-self/]]) {
+    await p.goto('about:blank');
+    await own(p, html, css);
+    await p.locator('#verdict button', { hasText: 'stick?' }).click();
+    assert.match(await find(p), says);
+  }
+};
+checks['one line, two declarations: only the guilty one is struck'] = async (p) => {
+  await own(p, '<div class="a">x</div>', '.a{width:900px;background:red}');
+  await find(p);
+  await p.waitForSelector('.proof.ok');
+  assert.match(await p.locator('.row.off b').innerText(), /^width:900px;?$/);
+  assert.equal(await p.locator('.row.off > code').evaluate((e) => getComputedStyle(e).textDecorationLine), 'none');
+};
+checks['hidden javascript: links are removed'] = async (p) => {
+  await own(p, '<a class="a" href="java&#9;script:alert(1)">x</a>', '.a[href]{display:block;width:900px}');
+  await p.waitForFunction(() => /Nothing is obviously/.test(document.querySelector('#verdict').textContent));
+  assert.equal(await p.evaluate(() => /script:/.test(document.querySelector('#frame').contentDocument.body.innerHTML)), false);
 };
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);

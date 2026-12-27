@@ -30,7 +30,7 @@ export function why(d, type, name, z, inside) {
   }
   // scroll, sticksOut
   if (/^min-(width|inline-size)$/.test(p)) return `min-width always wins over width and max-width, so ${d.selector} stays ${v} wide even when there is less room.`;
-  if (/^(width|inline-size|flex-basis)$/.test(p) && /\d/.test(v)) return /vw/.test(v) ? `${v} is measured from the whole window and ignores the padding and margins around ${d.selector}.` : `${d.selector} is ${v} wide no matter how narrow the screen is.`;
+  if (/^(width|inline-size|flex-basis)$/.test(p) && /\d/.test(v)) return /vw/.test(v) ? `${v} is measured from the whole window and ignores the padding and margins around ${d.selector}.` : `${d.selector} is ${v} wide no matter how ${type === 'sticksOut' ? 'little room its parent has' : 'narrow the screen is'}.`;
   if (/max-content/.test(v)) return 'max-content makes the box as wide as its text on one single line, however long that is.';
   if (p === 'white-space') return 'The text is not allowed to wrap, so its box grows as long as the text.';
   if (/^grid/.test(p)) return 'These columns have a minimum width that adds up to more than the space there is.';
@@ -38,7 +38,7 @@ export function why(d, type, name, z, inside) {
   if (p === 'display' && /flex|grid/.test(v)) return 'Items in this row refuse to get narrower than their longest word.';
   if (/^margin/.test(p)) return 'The margin pushes the box past the edge of its parent.';
   if (p === 'box-sizing') return 'The padding is added on top of the width, and the sum doesn’t fit.';
-  if (/^padding/.test(p)) return `This padding makes ${d.selector} wider than the room it has.`;
+  if (/^padding/.test(p)) return 'This padding takes room that the content needs, and together they don’t fit.';
   if (/^(left|right|inset.*|transform|translate|position)$/.test(p)) return 'The box is moved, and the page grows sideways to keep it reachable.';
   if (/letter-spacing|font|text/.test(p)) return 'It makes a single word wider than the space it has, and words don’t break by default.';
   return 'With this line on, the box needs more width than there is.';

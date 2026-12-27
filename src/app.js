@@ -1,5 +1,5 @@
 import { readPage, loadLinks, loadImports, NO_DOCTYPE, LivePage, describe, bring, exactly } from './page.js';
-import { SYMPTOMS, detect, complaints, isVisible } from './symptoms.js';
+import { SYMPTOMS, detect, complaints, isVisible, insideScroller } from './symptoms.js';
 import { Search } from './engine.js';
 import { minimalPage } from './repro.js';
 import { why } from './why.js';
@@ -89,9 +89,20 @@ function look() {
       h('div', { className: 'choice' }, found.slice(0, 6).map((f) => h('button', { className: 'button', type: 'button', textContent: SYMPTOMS[f.type].title(f.el), onclick: () => accuse(f) }))), notes());
     return;
   }
+  const loose = looseSticky();
   show(h('h2', { textContent: 'Nothing is obviously broken at this width' }),
-    h('p', { textContent: 'It doesn’t scroll sideways, sticky things stick, and nothing with a z-index is covered. If something still looks wrong, pick it yourself, or try another screen width.' }),
-    h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Pick an element', onclick: () => setPointing(true) }), hiddenPicker()), notes());
+    h('p', { textContent: `It doesn’t scroll sideways, and nothing with a z-index is covered.${loose ? ` ${describe(loose.el)} is sticky but scrolls away with the page, which can be on purpose.` : ''} If something still looks wrong, pick it yourself, or try another screen width.` }),
+    h('div', { className: 'actions' }, loose && h('button', { className: 'button', type: 'button', textContent: `Why doesn’t ${describe(loose.el)} stick?`, onclick: () => accuse(loose) }), h('button', { className: 'button button--solid', type: 'button', textContent: 'Pick an element', onclick: () => setPointing(true) }), hiddenPicker()), notes());
+}
+
+// Sticky by name only: no offset, or a parent with no room in it.
+function looseSticky() {
+  for (const el of live.doc.body.getElementsByTagName('*')) {
+    const s = live.win.getComputedStyle(el);
+    if (s.position !== 'sticky' || insideScroller(el) || (s.top === 'auto' && [s.left, s.right, s.bottom].some((v) => v !== 'auto'))) continue;
+    const c = complaints(el).find((x) => x.type === 'sticky');
+    if (c && !c.m.unknown) return c;
+  }
 }
 
 // Things that are not on screen cannot be clicked, so they get a list.
@@ -277,11 +288,12 @@ function verdictMarkup() {
   settleView(!best);
   mark(new Set());
   const name = describe(symptom.el);
-  const room = symptom.type === 'sticky' && `${name} can only travel inside ${describe(symptom.el.parentElement)}, and there is no room left in it.`;
+  const room = symptom.type === 'sticky' && (SYMPTOMS.sticky.measure(live.doc, symptom.el).noOffset || best?.extra?.includes('top:') ? `${name} has no top value, so it never learns where to stop.`
+    : `${name} can only travel inside ${describe(symptom.el.parentElement)}, and there is no room left in it.`);
   show(
     h('h2', { textContent: result.idle ? 'A line is missing' : result.survivors ? 'No single line is to blame' : 'No line is to blame' }),
     h('p', { textContent: result.idle ? `${name} asks for z-index ${live.win.getComputedStyle(symptom.el).zIndex}, but z-index only works on positioned elements, and this one isn’t. With this line it is:`
-      : room ? `${room}${best ? ' This line gets it out:' : ' Put it next to the content it should stay with, not in a box of its own.'}`
+      : room ? `${room}${best ? ' With this line it sticks:' : ' Put it next to the content it should stay with, not in a box of its own.'}`
       : `${result.survivors ? 'Switching off lines one by one, and in the likely pairs, didn’t fix it.' : 'The page is broken even with every line switched off.'} The content itself is the problem${best ? ', and one line is missing that would handle it:' : '.'}` }),
     best ? [h('div', { className: 'lines' }, diff(best)), h('p', { className: 'proof ok', textContent: `${tell(best.after, false)} ${best.moved ? plural(best.moved, 'other element') + ' moved.' : 'Nothing around it moved.'}` }),
       h('div', { className: 'actions' }, copyButton('Copy fix', () => best.extra), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(new Set(), best) }))]
@@ -398,11 +410,18 @@ function renderCode() {
 let marked = [];
 // Dims the cleared lines, or highlights the guilty ones.
 function mark(cleared, guilty = null, isOff = false) {
-  for (const r of marked) r.className = 'row';
+  for (const r of marked) { r.className = 'row'; if (r.lastChild.firstElementChild) r.lastChild.textContent = r.lastChild.textContent; }
   marked = [];
   const put = (d, cls) => { for (const r of rows.get(d) || []) { if (r.className === 'row') { r.className = `row ${cls}`; marked.push(r); } } };
   const ds = live.decls;
-  if (guilty) { for (const d of guilty) put(d, `hit${isOff ? ' off' : ''}`); }
+  if (guilty) for (const d of guilty) {
+    put(d, `hit${isOff ? ' off' : ''}`);
+    const list = rows.get(d) || [], css = live.sheets.find((s) => !s.inline && s.decls.includes(d))?.css;
+    if (list.length !== 1 || list[0].lastChild.firstElementChild) continue;
+    // Several declarations on one line: only the guilty one is struck out.
+    const from = d.start - css.lastIndexOf('\n', d.start - 1) - 1, all = list[0].lastChild.textContent;
+    list[0].lastChild.replaceChildren(all.slice(0, from), h('b', { textContent: all.slice(from, from + d.end - d.start) }), all.slice(from + d.end - d.start));
+  }
   else if (cleared.size) {
     const few = ds.length - cleared.size <= 40;
     if (few) for (const d of ds) if (!cleared.has(d)) put(d, 'left');
@@ -436,6 +455,7 @@ function setPointing(on) {
   $('point').setAttribute('aria-pressed', on);
   $('point').textContent = on ? 'Click what looks wrong' : 'Pick an element';
   $('point').title = on ? 'Or use the arrow keys, then Enter. Escape stops.' : '';
+  if (!on && at) $('verdict').querySelector('h2').textContent = asked;
   at = null;
   drawBox();
 }
@@ -503,17 +523,19 @@ glass.addEventListener('pointerup', (e) => {
   picked(under(e), live.doc.elementsFromPoint((e.clientX - r.left) / scale, (e.clientY - r.top) / scale));
 });
 // Without a mouse: the arrow keys walk through what can be seen, Enter picks, Escape stops.
-let at = null;
+let at = null, asked = '';
 addEventListener('keydown', (e) => {
   if (!live || busy || document.querySelector('dialog[open]') || !stage.classList.contains('pointing')) return;
   const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
   if (e.key === 'Escape') { setPointing(false); drawBox(); }
   else if (step) {
     const all = [...live.doc.body.getElementsByTagName('*')].filter(isVisible);
+    const title = $('verdict').querySelector('h2');
+    if (!at) asked = title.textContent;
     at = all.at((all.indexOf(at) + (at || step > 0 ? step : 0)) % all.length);
     bring(at);
     drawBox(at);
-    $('verdict').querySelector('h2').textContent = `${describe(at)}?`;
+    title.textContent = `${describe(at)}?`;
   } else if (e.key === 'Enter' && at) picked(at, []);
   else return;
   e.preventDefault();

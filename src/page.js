@@ -14,7 +14,7 @@ export function readPage(html, css = '', cssName = 'style.css') {
   if (scripts.length) notes.push(`${scripts.length} script${scripts.length > 1 ? 's were' : ' was'} left out. Culprit tests the HTML as written.`);
   doc.querySelectorAll('script, noscript, frame, meta[http-equiv], link[rel~="preload"], link[rel~="modulepreload"]').forEach((e) => e.remove());
   for (const el of doc.querySelectorAll('*')) for (const a of [...el.attributes]) {
-    if (/^on/i.test(a.name) || (/^(href|src|action|formaction|xlink:href)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name);
+    if (/^on/i.test(a.name) || (/^(href|src|action|formaction|xlink:href)$/i.test(a.name) && /^javascript:/i.test(a.value.replace(/[\0-\x20]/g, '')))) el.removeAttribute(a.name);
   }
   // Embedded pages stay as empty boxes: their size can be the whole problem, their contents never are.
   for (const el of doc.querySelectorAll('iframe, embed, object')) for (const a of ['src', 'srcdoc', 'data']) el.removeAttribute(a);
