@@ -25,7 +25,7 @@ It is for anyone who writes CSS, and most of all for people still learning it. O
    - paste HTML and CSS, or drop the files.
 3. Culprit measures the page and says what is wrong. If it missed what you see, press **Pick an element** and click the thing.
 
-Nothing is uploaded. Pasted scripts are removed, and the page runs in a frame where scripts are off. Text typed into forms is not copied by the bookmark. Images and fonts in your page still load from wherever they live, and embedded pages are kept as empty boxes.
+Nothing is uploaded. Pasted scripts are removed, and the page runs in a frame where scripts are off. Text typed into forms is not copied by the bookmark. Images and fonts with a full web address still load from wherever they live. Pictures that are only on your computer don't, and Culprit says so. Embedded pages are kept as empty boxes.
 
 ## How it works
 

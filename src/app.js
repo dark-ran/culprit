@@ -40,6 +40,9 @@ async function open(next, startWidth) {
   live = await new LivePage(frame).load(page);
   if (mine !== turn) return;
   live.win.addEventListener('scroll', () => drawBox());
+  const lost = [...live.doc.images].filter((i) => i.complete && !i.naturalWidth && (i.getAttribute('src') || i.srcset)).length;
+  const lostNote = `${lost} image${lost > 1 ? 's' : ''} did not load, for example because the file is on your computer. Culprit can’t see how big ${lost > 1 ? 'they are' : 'it is'}, so a picture that is too wide goes unnoticed here.`;
+  if (lost && !page.notes.includes(lostNote)) page.notes.push(lostNote);
   renderCode();
   look();
 }
@@ -568,7 +571,8 @@ function picked(el, under) {
   if (list.length === 1) return accuse(list[0]);
   if (!list.length) {
     symptom = null;
-    show(h('h2', { textContent: `${describe(el)} measures fine` }), h('p', { textContent: `It is visible, it doesn’t stick out of its parent sideways, and no box with a background or a picture lies over it.${stickyWord(el)} Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick. It does not notice text that runs into other text.` }),
+    const { amount: part, cover } = SYMPTOMS.covered.measure(live.doc, el);
+    show(h('h2', { textContent: `${describe(el)} ${part ? 'is partly covered' : 'measures fine'}` }), h('p', { textContent: `It is visible, it doesn’t stick out of its parent sideways, and ${part ? `about ${Math.round(part * 100)}% of it is under ${describe(cover)}. Culprit only searches for the line when more than a quarter is covered.` : 'Culprit found no box with a background or a picture over it.'}${stickyWord(el)} Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick. It does not notice text that runs into other text.` }),
       h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Pick something else', onclick: () => setPointing(true) })));
     return;
   }

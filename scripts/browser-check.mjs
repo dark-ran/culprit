@@ -279,11 +279,11 @@ checks['a link to the stylesheet that was pasted'] = async (p) => {
   await own(p, '<html><head><link rel="stylesheet" href="style.css"></head><body><div class="hero">Hi</div></body></html>', '.hero { width: 600px; }');
   assert.doesNotMatch(await find(p), /Could not read/);
 };
-const pick = async (p, sel) => { // click an element of the page under test, through the glass
+const pick = async (p, sel, from = 0) => { // click an element of the page under test, through the glass
   await p.waitForFunction((q) => document.querySelector('#frame').contentDocument?.querySelector(q), sel);
   await p.waitForTimeout(150);
   await p.click('#point');
-  const at = await p.evaluate((q) => { const f = document.querySelector('#frame').contentDocument, r = f.querySelector(q).getBoundingClientRect(), g = document.querySelector('#glass').getBoundingClientRect(), k = g.width / f.defaultView.innerWidth; return [g.x + (r.x + Math.min(r.width, 60) / 2) * k, g.y + (r.y + r.height / 2) * k]; }, sel);
+  const at = await p.evaluate((q) => { const f = document.querySelector('#frame').contentDocument, r = f.querySelector(q[0]).getBoundingClientRect(), g = document.querySelector('#glass').getBoundingClientRect(), k = g.width / f.defaultView.innerWidth; return [g.x + (r.x + q[1] + Math.min(r.width, 60) / 2) * k, g.y + (r.y + r.height / 2) * k]; }, [sel, from]);
   await p.mouse.click(...at);
   return text(p);
 };
@@ -313,6 +313,17 @@ checks['things that are gone can be found in the list'] = async (p) => {
 checks['pasted css goes where its link was'] = async (p) => {
   await own(p, '<html><head><link rel="stylesheet" href="style.css"><style>.box { width: auto; }</style></head><body><div class="box">hi</div></body></html>', '.box { width: 900px; }');
   await p.waitForFunction(() => /Nothing is obviously/.test(document.querySelector('#verdict').textContent));
+};
+checks['a picture that did not load is mentioned'] = async (p) => {
+  await own(p, '<h1>My photos</h1><img src="no-such-photo.jpg" alt="photo">', 'h1{color:teal}');
+  assert.match(await text(p), /1 image did not load/);
+  await p.goto('about:blank');
+  await own(p, '<h1>Dot</h1><img alt="dot" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=">', 'h1{color:teal}');
+  assert.doesNotMatch(await text(p), /did not load/);
+};
+checks['a slightly covered element is not called uncovered'] = async (p) => {
+  await own(p, '<aside class="side">Side menu</aside><main><p class="t">Our shop opens every day at nine in the morning and closes late in the evening, come and visit us.</p></main>', 'body{margin:0;font:18px sans-serif}.side{position:absolute;top:0;left:0;width:60px;height:300px;background:#333;color:#fff}.t{margin:0}');
+  assert.match(await pick(p, '.t', 100), /partly covered.*20% of it is under aside\.side/s);
 };
 checks['css dropped first, html second'] = async (p) => {
   await start(p);
