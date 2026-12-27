@@ -108,7 +108,9 @@ export class Search {
       if (e.message !== 'limit') throw e;
       capped = true; // what has been judged so far still counts
     }
-    ranked.sort((a, b) => a.set.length - b.set.length || a.moved - b.moved || usual(this.symptom.type, a.set[0]) - usual(this.symptom.type, b.set[0]) || a.shift - b.shift);
+    // Without `content` a ::before is gone altogether, which fixes nothing.
+    const erases = (a) => a.set.some((d) => d.prop === 'content');
+    ranked.sort((a, b) => a.set.length - b.set.length || erases(a) - erases(b) || a.moved - b.moved || usual(this.symptom.type, a.set[0]) - usual(this.symptom.type, b.set[0]) || a.shift - b.shift);
     this.live.apply(new Set());
     return { status: ranked.length ? 'found' : capped ? 'capped' : 'markup', survivors, answers: ranked, tests: this.searchTests, before: full, capped };
   }

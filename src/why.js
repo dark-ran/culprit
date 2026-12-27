@@ -32,6 +32,7 @@ export function why(d, type, name, z, role) {
     if (p === 'visibility') return 'The space is kept, but nothing in it is painted.';
     if (/height|width/.test(p)) return `The box is squeezed to ${v}, and whatever doesn’t fit is cut off.`;
     if (/^overflow|clip/.test(p)) return 'The content lies outside its box, and this line cuts off everything outside.';
+    if (p === 'transform' ? /scale[XY]?\(\s*0(\.0+)?\s*[,)]/.test(v) : p === 'scale' && /^0(\.0+)?( |$)/.test(v)) return 'The element is shrunk to nothing.';
     if (/left|top|right|bottom|inset|transform|translate|margin|text-indent/.test(p)) return 'The element is there, but moved to where nobody can see it.';
     return 'With this line on, the element ends up with no visible area.';
   }

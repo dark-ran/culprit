@@ -50,3 +50,11 @@ test('delta debugging keeps exactly the items that matter together', async () =>
   const items = Array.from({ length: 200 }, (_, i) => i);
   assert.deepEqual(await ddmin(items, async (x) => x.includes(17) && x.includes(180)), [17, 180]);
 });
+
+test('shrunk and moved away are told apart', async () => {
+  const { why } = await import('../src/why.js');
+  const say = (value, prop = 'transform') => why({ prop, value, selector: '.a' }, 'missing', 'x');
+  for (const v of ['scale(0)', 'scaleY(0)', 'rotate(9deg) scale(0, 1)']) assert.match(say(v), /shrunk/);
+  for (const v of ['translate(-100%, 0)', 'translateX(-900px)', 'scale(0.5) translateX(-900px)']) assert.match(say(v), /moved/);
+  assert.match(say('0', 'scale'), /shrunk/);
+});

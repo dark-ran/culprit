@@ -91,7 +91,7 @@ function look() {
   }
   const loose = looseSticky();
   show(h('h2', { textContent: 'Nothing is obviously broken at this width' }),
-    h('p', { textContent: `It doesn’t scroll sideways, and nothing with a z-index is covered.${loose ? ` ${describe(loose.el)} is sticky but scrolls away with the page, which can be on purpose.` : ''} If something still looks wrong, pick it yourself, or try another screen width.` }),
+    h('p', { textContent: `It doesn’t scroll sideways, and nothing with a z-index is covered by something that asks for less.${loose ? ` ${describe(loose.el)} is sticky but scrolls away with the page, which can be on purpose.` : ''} If something still looks wrong, pick it yourself, or try another screen width.` }),
     h('div', { className: 'actions' }, loose && h('button', { className: 'button', type: 'button', textContent: `Why doesn’t ${describe(loose.el)} stick?`, onclick: () => accuse(loose) }), h('button', { className: 'button button--solid', type: 'button', textContent: 'Pick an element', onclick: () => setPointing(true) }), hiddenPicker()), notes());
 }
 
@@ -611,7 +611,10 @@ $('own-go').onclick = async () => {
 };
 async function openOwn(p, w) {
   show(h('h2', { textContent: 'Loading your page…' }));
+  const mine = ++turn;
+  busy = false;
   await loadLinks(p);
+  if (mine !== turn) return; // something else was opened in the meantime
   await open(p, w || 390);
 }
 function neverCame() {
@@ -652,10 +655,11 @@ addEventListener('drop', async (e) => {
 // A page sent by the bookmarklet.
 addEventListener('message', async (e) => {
   if (e.source !== opener || !opener || e.data?.culprit !== 1) return;
-  const { html, css, width: w, quirks, imports = {} } = e.data;
+  const { html, css, width: w, quirks, shadow, imports = {} } = e.data;
   history.replaceState(null, '', location.pathname); // the page is only sent once, so a reload starts over
   const p = readPage(html);
   if (quirks) p.notes.push(NO_DOCTYPE);
+  if (shadow) p.notes.push('Parts of this page are web components with a shadow root. Their insides could not be copied, so they are not tested.');
   p.sheets = [];
   p.links = [];
   const doc = new DOMParser().parseFromString(p.html, 'text/html');

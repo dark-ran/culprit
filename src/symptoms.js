@@ -82,6 +82,13 @@ export function overflowing(doc) {
 // Whether anything can be seen of what lies on top. A clear layer over a label hides nothing.
 function paints(top, el) {
   if (opacityOf(top) <= 0.05) return false;
+  if (top.contains(el)) { // an ancestor only covers what a negative z-index has sent behind it (the page's own background is behind everything)
+    if (top === el.ownerDocument.body || top === el.ownerDocument.documentElement) return false;
+    let below = false;
+    for (let e = el; e !== top; e = e.parentElement) below ||= +css(e).zIndex < 0;
+    const s = css(top);
+    return below && (s.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor));
+  }
   if (/^(img|video|canvas|picture|iframe)$/.test(top.localName) || top.ownerSVGElement) return true;
   for (let e = top; e && !e.contains(el); e = e.parentElement) {
     const s = css(e);

@@ -36,7 +36,7 @@ export function grab(HOME) {
     let b = copy.querySelector('base');
     if (!b) { b = document.createElement('base'); copy.querySelector('head').prepend(b); }
     b.href = document.baseURI;
-    return { culprit: 1, imports, quirks: document.compatMode === 'BackCompat', width: innerWidth, html: '<!doctype html>' + copy.outerHTML, css };
+    return { culprit: 1, imports, shadow: [...document.querySelectorAll('*')].some((e) => e.shadowRoot), quirks: document.compatMode === 'BackCompat', width: innerWidth, html: '<!doctype html>' + copy.outerHTML, css };
   })();
   // Listen right away: the new tab can be ready before a slow stylesheet has been read.
   addEventListener('message', async function hi(e) {

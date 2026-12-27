@@ -368,6 +368,23 @@ checks['sticky in a body that is only one screen tall'] = async (p) => {
   await p.click('.switch');
   assert.ok((await top()) < -10); // and it can be seen leaving
 };
+checks['sent behind its parent by a negative z-index'] = async (p) => {
+  await own(p, '<section class="hero"><h1>Title</h1><a class="btn">Click me now</a></section>', '.hero{position:relative;background:#234;color:#fff;padding:30px}\n.btn{position:relative;z-index:-1;background:gold;color:#000;padding:8px;display:inline-block}');
+  await pick(p, '.btn');
+  assert.match(await find(p), /z-index: -1[\s\S]*sends \.btn behind/);
+};
+checks['a slow stylesheet does not replace what was opened after it'] = async (p) => {
+  await p.route('https://slow.test/**', async (r) => { await new Promise((ok) => setTimeout(ok, 1200)); await r.fulfill({ contentType: 'text/css', headers: { 'access-control-allow-origin': '*' }, body: '.x{width:700px}' }); });
+  await own(p, '<html><head><link rel="stylesheet" href="https://slow.test/a.css"></head><body><div class="x">x</div></body></html>', '');
+  await p.click('#samples button[data-id="covered"]');
+  await p.waitForTimeout(1800);
+  assert.match(await text(p), /ul\.account__menu/);
+};
+checks['a hidden tooltip: the line that erases it is not the answer'] = async (p) => {
+  await own(p, '<div class="bar"><span class="tip" data-t="A long tooltip that sticks out to the right">x</span></div>', 'body{margin:0}.bar{display:flex;justify-content:flex-end}.tip{position:relative}\n.tip::after{content:attr(data-t);position:absolute;left:0;top:20px;white-space:nowrap;opacity:0}');
+  await find(p);
+  assert.doesNotMatch(await p.locator('.guilty code').first().innerText(), /^content/);
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));
