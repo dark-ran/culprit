@@ -83,7 +83,7 @@ On 27 December 2026 these five home pages could be dragged sideways. Culprit was
 | [nodejs.org](https://nodejs.org/en), 390px | 11px | 4,354 | 3.9 s | `left: auto; right: 0` on the hidden tooltip of the last sponsor logo |
 | [vuejs.org](https://vuejs.org), 768px | 8px | 3,732 | 8.4 s | `min-width: 0` on `.content`, a flex item |
 | [haskell.org](https://www.haskell.org), 768px | 6px | 2,528 | 1.6 s | `max-width: 100%` on `.container` |
-| [lesscss.org](https://lesscss.org), 768px | 2px | 3,346 | 1.6 s | `max-width: 100%` on `.container` |
+| [lesscss.org](https://lesscss.org), 768px | 2px | 3,354 | 1.6 s | `width: 750px` → `width: min(750px, 100%)` on `.container` |
 
 Each fix was tested on Culprit's copy of the page, at the width in the table and at 1280px. The overflow was gone and nothing else moved. The fixes have not been sent to the sites.
 
