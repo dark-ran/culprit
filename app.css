@@ -46,6 +46,7 @@ button, textarea, select { font: inherit; color: inherit; }
 .pointing .glass { cursor: crosshair; }
 .box { position: absolute; border: 3px solid var(--guilty); pointer-events: none; }
 .box span { position: absolute; left: -3px; bottom: 100%; padding: 1px 7px; background: var(--guilty); color: #fff; font: 600 13px/1.5 var(--mono); white-space: nowrap; }
+.hit { position: absolute; outline: 3px solid var(--marker); outline-offset: -1px; box-shadow: 0 0 0 4px var(--ink); pointer-events: none; }
 .box.low span { bottom: auto; top: 0; left: 0; }
 .box.end span { left: auto; right: -3px; }
 .box.ok { border-color: var(--fixed); }
@@ -155,7 +156,7 @@ textarea { width: 100%; height: 220px; padding: 10px 12px; border: 1px solid var
   .guilty { grid-template-columns: minmax(0, 1fr) auto; }
   .guilty code { font-size: 16px; }
   .guilty .where { grid-column: 1 / 3; }
-  .switch { grid-column: 1 / 3; grid-row: auto; justify-self: start; }
+  .switch { grid-column: 1 / 3; grid-row: 3; justify-self: start; }
   .row { grid-template-columns: 44px minmax(0, 1fr); }
   .row > span { padding-right: 10px; }
   .source__bar { padding: 8px 16px; }

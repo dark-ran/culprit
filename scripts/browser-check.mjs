@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { chromium } from 'playwright-core';
 import { serve } from './serve.mjs';
-import { grab } from '../src/grab.js';
 
 const local = process.env.BASE ? null : await serve(4184);
 const BASE = (process.env.BASE || 'http://127.0.0.1:4184/').replace(/\/?$/, '/');
@@ -14,6 +13,12 @@ const BROKEN = '<!doctype html><html><head><title>t</title><link rel="stylesheet
 const CSS = 'body { margin: 0; }\n.wrap { padding: 10px; }\n.card { color: teal;\n  min-width: 1700px; }\n';
 const site = createServer((q, r) => { const css = q.url.endsWith('.css'); r.setHeader('content-type', css ? 'text/css' : 'text/html'); setTimeout(() => r.end(css ? CSS : BROKEN), css && q.headers['sec-fetch-dest'] === 'empty' ? 1500 : 0); }) /* slow for the bookmark: the new tab is ready first */.listen(4185);
 
+// Clicks the real bookmark: the link from the page, as a link, on another site.
+const first = await browser.newPage();
+await first.goto(BASE);
+const bookmark = await first.getAttribute('#bookmark', 'href');
+await first.close();
+const press = (p) => p.evaluate((h) => { const a = document.createElement('a'); a.href = h; document.body.append(a); a.click(); a.remove(); }, bookmark);
 const checks = {};
 const text = (p) => p.innerText('#verdict');
 const find = async (p) => { await p.click('#go'); await p.waitForFunction(() => /Found it|No line is|Out of time|stopped/.test(document.querySelector('#verdict h2')?.textContent), null, { timeout: 15000 }); return text(p); };
@@ -68,7 +73,7 @@ checks['pasting a page'] = async (p) => {
   await p.fill('#own-html', '<div class="a"><p>Hi</p></div><script>parent.HACKED=1</script><img src=x onerror="parent.HACKED=1">');
   await p.fill('#own-css', '.a{padding:4px}\n.a p{width:900px}');
   await p.click('#own-go');
-  await p.waitForFunction(() => document.querySelector('#source-count').textContent.startsWith('2'));
+  await p.waitForFunction(() => document.querySelector('#source-count').textContent.startsWith('2 '));
   await p.waitForSelector('#go');
   assert.match(await find(p), /width: 900px/);
   assert.equal(await p.evaluate(() => window.HACKED), undefined);
@@ -98,7 +103,7 @@ checks['dropping files'] = async (p) => {
 };
 checks['the bookmark, from another site'] = async (p) => {
   await p.goto('http://127.0.0.1:4185/');
-  const [tab] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(`(${grab})(${JSON.stringify(BASE)})`)]);
+  const [tab] = await Promise.all([p.context().waitForEvent('page'), press(p)]);
   await tab.waitForSelector('#go', { timeout: 10000 });
   assert.ok(!(await tab.evaluate(() => document.querySelector('#frame').contentDocument.documentElement.outerHTML)).includes('secret-typed'));
   assert.match(await find(tab), /min-width: 1700px;[\s\S]*line 4/);
@@ -106,9 +111,17 @@ checks['the bookmark, from another site'] = async (p) => {
 checks['the bookmark keeps the window size'] = async (p) => {
   await p.setViewportSize({ width: 1100, height: 700 });
   await p.goto('http://127.0.0.1:4185/');
-  const [tab] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(`(${grab})(${JSON.stringify(BASE)})`)]);
+  const [tab] = await Promise.all([p.context().waitForEvent('page'), press(p)]);
   await tab.waitForSelector('#go');
   assert.equal(await tab.locator('#widths [aria-pressed="true"]').innerText(), '1100px');
+};
+checks['a skip link is not reported as covered'] = async (p) => {
+  await start(p);
+  await p.click('#open-own');
+  await p.fill('#own-html', '<a class="skip" href="#m">Skip to content</a><div class="bar">Bar</div>');
+  await p.fill('#own-css', '.skip{position:absolute;top:0;left:0;z-index:2;clip:rect(1px,1px,1px,1px);clip-path:inset(50%)}\n.bar{position:absolute;top:0;left:0;width:300px;height:60px;z-index:1;background:#eee}');
+  await p.click('#own-go');
+  await p.waitForFunction(() => /Nothing is obviously/.test(document.querySelector('#verdict').textContent));
 };
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
@@ -120,6 +133,21 @@ checks['embedded pages, imports and buttons'] = async (p) => {
   const load = async (html, css) => { const n = await p.innerText('#verdict'); await p.click('#open-own'); await p.fill('#own-html', html); await p.fill('#own-css', css); await p.click('#own-go'); await p.waitForFunction((x) => document.querySelector('#verdict').innerText !== x, n); await p.waitForSelector('#go'); return find(p); };
   assert.match(await load('<iframe width="560" src="https://example.com"></iframe>', 'body { margin: 0; }'), /max-width: 100%/);
   assert.match(await load('<div class="x">x</div>', '@import url("https://css.test/a;b.css");\nbody { margin: 0; }'), /width: 700px/);
+};
+checks['a fix that adds a line, then a minimal example'] = async (p) => {
+  await start(p);
+  const n = await p.innerText('#verdict');
+  await p.click('#open-own');
+  await p.fill('#own-html', '<div class="h"><ul class="m"><li>One</li></ul></div><div class="n">Next</div><p class="w">wide</p>');
+  await p.fill('#own-css', '.h{position:relative;z-index:0;height:20px}.m{position:absolute;margin:0;top:10px;z-index:9;background:#fff}.n{position:relative;z-index:1;height:200px;background:#eee}.w{width:700px}');
+  await p.click('#own-go');
+  await p.waitForFunction((x) => document.querySelector('#verdict').innerText !== x, n);
+  await p.locator('.choice button', { hasText: 'hidden behind' }).click();
+  assert.match(await find(p), /z-index: 0[\s\S]*counts for nothing outside/);
+  await p.getByText('Keep the fix and look again').click();
+  assert.match(await find(p), /width: 700px/);
+  await p.getByText('Make a minimal example').click();
+  await p.waitForSelector('.repro', { timeout: 15000 });
 };
 checks['the search itself, on tiny pages'] = async (p) => {
   await p.goto(BASE);
@@ -138,7 +166,11 @@ checks['the search itself, on tiny pages'] = async (p) => {
       return [r.status, ...(r.answers[0]?.set.map((d) => d.prop) || [])].join(' ');
     };
     const wide = ['<div class="a">x</div><div class="b">y</div>', 'body{margin:0}.a{width:800px}.b{min-width:800px}'];
+    const live = await new LivePage(frame).load(readPage('<div class="g"><i>a</i><i>b</i><i>c</i></div>', '.g{display:grid;grid-template-columns:repeat(3, minmax(300px, 1fr))}'));
+    const s = new Search(live, detect(live.doc)[0]);
+    const [fix] = await s.repairs((await s.run()).answers[0]);
     return {
+      grid: fix.swap.text,
       twoBoxes: await run(...wide),
       outOfTime: await run(...wide, null, 4),
       image: await run('<img width="900" height="20">', 'body{margin:0}'),
@@ -146,7 +178,7 @@ checks['the search itself, on tiny pages'] = async (p) => {
       layers: await run('<div class="h"><ul class="m"><li>One</li></ul></div><div class="n">Next</div>', '.h{filter:blur(0);height:20px}.m{position:absolute;margin:0;top:10px;z-index:9;background:#fff}.n{position:relative;z-index:1;height:200px;background:#eee}', '.m'),
     };
   });
-  assert.deepEqual(got, { twoBoxes: 'found width min-width', outOfTime: 'capped', image: 'markup', stretched: 'found min-width', layers: 'found filter' });
+  assert.deepEqual(got, { grid: 'grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr))', twoBoxes: 'found width min-width', outOfTime: 'capped', image: 'markup', stretched: 'found min-width', layers: 'found filter' });
 };
 checks['keyboard only'] = async (p) => {
   await start(p, 'sticky');

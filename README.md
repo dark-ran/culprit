@@ -4,7 +4,7 @@
 
 Try it: https://dark-ran.github.io/culprit/
 
-![Culprit naming the line that hides a dropdown menu](docs/found.png)
+![Left: a dropdown menu opens behind a banner. Right: Culprit has switched off one line, the menu is in front, and the line is named](docs/found.png)
 
 Your page scrolls sideways on phones. The sticky header doesn't stick. The menu has `z-index: 9999` and still opens behind the banner. The line that causes it is usually nowhere near the thing that looks broken, so you do what everyone does: comment out half the stylesheet, reload, and repeat.
 
@@ -55,13 +55,23 @@ On a desktop PC the typical search took about a second, and the slowest under tw
 
 These bugs were planted, not collected in the wild. A planted line only counts when it visibly breaks the page. The fifth kind of trouble, an element sticking out of its parent, is not in the benchmark.
 
-### A real one
+### On real sites
 
-On 27 December 2026 the [Node.js home page](https://nodejs.org/en) could be dragged sideways on a phone, and nothing on it looked too wide. Culprit went through its 4,354 declarations in a few seconds and named a line that belongs to a tooltip nobody can see. The tooltip belongs to the sponsor logo at the edge of the screen.
+On 27 December 2026 these five home pages could be dragged sideways. Culprit was opened with the bookmark on each of them, the same way you would use it.
 
-It is a nasty one to hunt by hand, because it moves. The logos keep changing order. On one visit the page was 9px too wide at 390px. On another, the same day, 390px was fine and it was 6px too wide at 360px.
+| Site and window | Too wide by | Lines of CSS | Time | Fix it suggested |
+|---|---|---|---|---|
+| [apache.org](https://www.apache.org), 768px | 293px | 3,653 | 2.2 s | `width: 500px` → `max-width: 500px` on the search form inside the closed menu |
+| [nodejs.org](https://nodejs.org/en), 390px | 11px | 4,354 | 3.9 s | `left: auto; right: 0` on the hidden tooltip of the last sponsor logo |
+| [vuejs.org](https://vuejs.org), 768px | 8px | 3,732 | 8.4 s | `min-width: 0` on `.content`, a flex item |
+| [haskell.org](https://www.haskell.org), 768px | 6px | 2,528 | 1.6 s | `max-width: 100%` on `.container` |
+| [lesscss.org](https://lesscss.org), 768px | 2px | 3,346 | 1.6 s | `max-width: 100%` on `.container` |
 
-Culprit also cut the page down to a small example that still scrolls.
+Each fix was tested on Culprit's copy of the page, at the width in the table and at 1280px. The overflow was gone and nothing else moved. The fixes have not been sent to the sites.
+
+It failed on two others that day. elixir-lang.org blocks other tabs, so the page never arrived. On r-project.org the copy did not have the 13px overflow that the real page has.
+
+The Node.js one is nasty to hunt by hand. Nothing you can see is too wide, and it moves: the logos keep changing order, so on some visits the page is fine at 390px and too wide at 360px. Culprit also cut that page down to a small example that still scrolls.
 
 ![Culprit on the Node.js home page, naming a line of the hidden tooltip](docs/nodejs.png)
 

@@ -200,7 +200,8 @@ export function detect(doc) {
       // With no spare height in its parent it has nowhere to travel, which is often on purpose. Pointing at it still works.
       if (!st.stuck && el.parentElement.offsetHeight - el.offsetHeight > 72) out.push({ type: 'sticky', el });
     }
-    if (+s.zIndex > 0 && s.position !== 'static' && isVisible(el) && el.textContent.trim()) {
+    // Skip links and other screen-reader text are cut to nothing with clip, on purpose.
+    if (+s.zIndex > 0 && s.position !== 'static' && s.clip === 'auto' && s.clipPath !== 'inset(50%)' && isVisible(el) && el.textContent.trim()) {
       const m = SYMPTOMS.covered.measure(doc, el);
       if (m.broken && zOf(m.cover) < +s.zIndex && !out.some((o) => o.type === 'covered' && o.el.contains(el))) out.push({ type: 'covered', el });
     }

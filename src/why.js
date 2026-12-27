@@ -5,7 +5,7 @@ const CONTEXT = {
   'mix-blend-mode': 'A blend mode', 'clip-path': 'clip-path', mask: 'A mask',
 };
 
-export function why(d, type, name) {
+export function why(d, type, name, z, inside) {
   const p = d.prop, v = d.value;
   if (type === 'sticky') {
     if (/^overflow/.test(p)) return `Any overflow other than visible or clip turns ${d.selector} into a scroll area of its own. ${name} now sticks to that box, and that box never scrolls.`;
@@ -13,7 +13,8 @@ export function why(d, type, name) {
     return `With this line on, ${name} has nothing to stick to while the page scrolls.`;
   }
   if (type === 'covered') {
-    if (CONTEXT[p]) return `${CONTEXT[p]} starts a new stacking context. Every z-index inside ${d.selector} is then compared only inside it, so even 9999 can’t climb over what comes after it.`;
+    if (CONTEXT[p]) return `${CONTEXT[p]} starts a new stacking context. Every z-index inside ${d.selector} is then compared only inside it, so ${z ? `the ${z} on ${name}` : 'no number'} can’t climb over what comes after it.`;
+    if (inside && /^(z-index|position)$/.test(p)) return `This line starts a new stacking context. Every z-index inside ${d.selector} is then compared only inside it, so the ${z} on ${name} counts for nothing outside.`;
     if (p === 'z-index') return `This lifts ${d.selector} above the layer that ${name} lives in.`;
     if (p === 'position') return `Positioned boxes are painted over unpositioned ones, and this line makes ${d.selector} positioned.`;
     return `This line is what places the two boxes on top of each other.`;

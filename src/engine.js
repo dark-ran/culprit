@@ -7,7 +7,7 @@
 //  3. If no single line is enough, the page is broken twice: switch one survivor off, shrink again, and look for pairs and triples.
 //  4. Judge: rank the guilty by how much of the rest of the page moves without them, on a phone and on a desktop.
 import { SYMPTOMS, isVisible } from './symptoms.js';
-import { selectorFor } from './page.js';
+import { selectorFor, exactly } from './page.js';
 
 const LIMIT = 6000; // tests
 const PATIENCE = 6000; // milliseconds spent looking, not counting the time taken to show progress
@@ -83,6 +83,7 @@ export class Search {
     this.before = full;
     this.seen = !!this.symptom.el && isVisible(this.symptom.el);
     this.boxes = this.live.boxes();
+    this.shapes = this.live.shapes();
     let survivors, answers = [], capped = false;
     try {
       survivors = await this.shrink();
@@ -136,13 +137,14 @@ export class Search {
   async judge(off, swap, extra) {
     const after = await this.test(off, swap, extra);
     const here = this.compare(this.boxes, this.live.boxes());
+    const bent = this.live.shapes().filter(([w, h], i) => Math.abs(w - this.shapes[i][0]) > 2 || Math.abs(h - this.shapes[i][1]) > 2).length;
     const away = this.live.at(this.awayWidth, () => {
       const now = this.live.boxes();
       const fine = !SYMPTOMS[this.symptom.type].measure(this.live.doc, this.symptom.el).broken;
       this.live.apply(new Set());
       return { fine, ...this.compare(this.live.boxes(), now) };
     });
-    return { after, moved: new Set([...here.moved, ...away.moved]).size, fineAway: away.fine, shift: here.shift + away.shift };
+    return { after, moved: new Set([...here.moved, ...away.moved]).size, fineAway: away.fine, bent, shift: here.shift + away.shift };
   }
 
   get awayWidth() { return this.live.frameWidth >= 800 ? 390 : 1280; }
@@ -192,9 +194,17 @@ export class Search {
     const { type, el } = this.symptom;
     const d = answer?.set.length === 1 ? answer.set[0] : null;
     const tries = [];
-    if (d) for (const text of swaps(d, type)) tries.push({ swap: { decl: d, text } });
+    const { CSS } = this.live.win;
+    const valid = (text) => text.replace(/\s*!important/g, '').split(';').every((x) => { const i = x.indexOf(':'); return CSS.supports(x.slice(0, i).trim(), x.slice(i + 1).trim()); });
+    if (d) for (const text of swaps(d, type).filter(valid)) tries.push({ swap: { decl: d, text } });
     if (el) {
       for (let e = el, up = 0; e && e !== this.live.doc.body && up < 5; e = e.parentElement, up++) for (const text of additions(type, !answer)) tries.push({ extra: `${selectorFor(e)} { ${text}; }` });
+    }
+    // A tooltip that hangs over the edge keeps its shape if it is lined up with the edge instead.
+    const { near } = this.symptom;
+    if (!el && near) for (const p of ['::before', '::after']) {
+      if (!this.live.ghosts?.some(([e, q]) => e === near && q === p)) continue;
+      tries.push({ extra: `${exactly(near)}${p} { left: auto; right: 0; transform: none; translate: none; }` });
     }
     this.tests = this.spent = 0;
     try {
@@ -207,7 +217,7 @@ export class Search {
     } catch (e) { if (e.message !== 'limit') throw e; }
     // Changing the guilty line beats adding a new one, and hiding the overflow comes last.
     const kind = (r) => (r.swap ? 0 : /overflow-x/.test(r.extra) ? 2 : 1);
-    out.sort((a, b) => kind(a) - kind(b) || a.moved - b.moved || a.shift - b.shift);
+    out.sort((a, b) => a.bent - b.bent || kind(a) - kind(b) || a.moved - b.moved || a.shift - b.shift);
     this.live.apply(new Set());
     return out;
   }
@@ -237,7 +247,7 @@ function swaps(d, type) {
     if (/^(width|inline-size)$/.test(d.prop) && /\d/.test(v)) out.push(`max-width: ${v}`, `width: min(${v}, 100%)`, 'width: 100%');
     if (/max-content/.test(v)) out.push(`${d.prop}: ${v.replace(/max-content/g, 'fit-content')}`);
     if (d.prop === 'white-space') out.push('white-space: normal');
-    if (/^grid-template(-columns)?$/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/(^|[\s,(])(\d*\.?\d+fr)/g, '$1minmax(0, $2)')}`, `${d.prop}: ${v.replace(/minmax\(\s*([\d.]+\w+)\s*,/g, 'minmax(min($1, 100%),')}`);
+    if (/^grid-template(-columns)?$/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/repeat\(\s*\d+\s*,\s*minmax\(\s*([\d.]+\w+)\s*,/g, 'repeat(auto-fit, minmax(min($1, 100%),')}`, `${d.prop}: ${v.replace(/(^|[\s,(])(\d*\.?\d+fr)/g, '$1minmax(0, $2)')}`, `${d.prop}: ${v.replace(/minmax\(\s*([\d.]+\w+)\s*,/g, 'minmax(min($1, 100%),')}`);
     if (d.prop === 'flex-shrink' || d.prop === 'flex') out.push('flex: 0 1 auto');
     if (d.prop === 'flex-wrap') out.push('flex-wrap: wrap');
     if (d.prop === 'display' && v === 'flex') out.push('display: flex; flex-wrap: wrap');

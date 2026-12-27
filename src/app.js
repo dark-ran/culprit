@@ -1,4 +1,4 @@
-import { readPage, loadLinks, loadImports, LivePage, describe, bring } from './page.js';
+import { readPage, loadLinks, loadImports, NO_DOCTYPE, LivePage, describe, bring } from './page.js';
 import { SYMPTOMS, detect, complaints } from './symptoms.js';
 import { Search } from './engine.js';
 import { minimalPage } from './repro.js';
@@ -35,6 +35,7 @@ async function open(next, startWidth) {
   result = symptom = null;
   setPointing(false);
   if (startWidth) width = startWidth;
+  $('widths').querySelector('[data-w="custom"]').hidden = true;
   size();
   live = await new LivePage(frame).load(page);
   if (mine !== turn) return;
@@ -120,8 +121,8 @@ function accuse(s) {
   if (s.type === 'scroll' && (s.el || s.near)) { bring(s.el || s.near); live.win.scrollTo(0, live.win.scrollY); }
   drawBox();
   show(h('h2', { textContent: SYMPTOMS[s.type].title(s.el) }), h('p', { textContent: SYMPTOMS[s.type].says(m, live.doc, s.el) }),
-    s.type === 'scroll' && !s.el && s.near ? h('p', { textContent: `No box on the page is that wide. It comes from ${ghost(s.near)}. Which of the ${plural(live.decls.length, 'declaration')} makes it do that?` })
-      : s.type === 'scroll' && s.el ? h('p', { textContent: `${describe(s.el)} reaches furthest. But which of the ${plural(live.decls.length, 'declaration')} makes it do that?` }) : h('p', { textContent: `Which of the ${plural(live.decls.length, 'declaration')} is to blame?` }),
+    s.type === 'scroll' && !s.el && s.near ? h('p', { textContent: `No box on the page is that wide. It comes from ${ghost(s.near)}. Which of the ${plural(live.decls.length, 'line')} of CSS makes it do that?` })
+      : s.type === 'scroll' && s.el ? h('p', { textContent: `${describe(s.el)} reaches furthest. But which of the ${plural(live.decls.length, 'line')} of CSS makes it do that?` }) : h('p', { textContent: `Which of the ${plural(live.decls.length, 'line')} of CSS is to blame?` }),
     h('div', { className: 'actions' }, h('button', { className: 'button button--solid button--big', type: 'button', id: 'go', textContent: 'Find the line', onclick: search })), notes());
 }
 
@@ -142,7 +143,7 @@ async function search() {
   busy = true;
   const mine = turn;
   const total = live.decls.length;
-  const num = h('b', { textContent: total }), label = h('span', { textContent: `of ${plural(total, 'declaration')} still under suspicion` });
+  const num = h('b', { textContent: total }), label = h('span', { textContent: `of ${plural(total, 'line')} still under suspicion` });
   show(h('h2', { textContent: 'Switching lines off…' }), h('div', { className: 'count', 'aria-hidden': 'true' }, num, label));
   stage.classList.add('testing');
   box.hidden = true;
@@ -174,6 +175,20 @@ async function search() {
     if (mine === turn) { busy = false; stage.classList.remove('testing'); }
   }
   if (result.answers?.length) verdictFound(true); else if (result.capped) verdictCapped(); else verdictMarkup();
+}
+
+// The element a line applies to, if that can be shown: the one that reaches furthest right.
+function hitBy(d) {
+  if (d.inline) return d.inline;
+  try { return [...live.doc.querySelectorAll(d.selector.replace(/::?(before|after)\b/g, ''))].sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0] || null; } catch { return null; }
+}
+
+// The numbers behind the explanation, read from the page while it is broken.
+function measured(d) {
+  if (symptom.type !== 'scroll' || !symptom.el || !/width|size|flex|space/.test(d.prop)) return '';
+  live.apply(new Set());
+  const e = hitBy(d), w = live.doc.documentElement.clientWidth;
+  return e && e.getBoundingClientRect().right > w ? ` It starts ${Math.round(e.getBoundingClientRect().left + live.win.scrollX)}px from the left and is ${Math.round(e.offsetWidth)}px wide, in a ${w}px window.` : '';
 }
 
 function verdictCapped() {
@@ -212,7 +227,7 @@ function verdictFound(fresh = false) {
   };
   const best = pick === 0 ? repairs[0] : null;
   const also = answers.filter((_, i) => i !== pick).slice(0, 6);
-  const reason = set.length === 1 ? why(set[0], symptom.type, name) : 'Switching off just one of them changes nothing, because the other still does the damage. That is why this is so hard to find by hand.';
+  const reason = set.length === 1 ? why(set[0], symptom.type, name, symptom.type === 'covered' && live.win.getComputedStyle(symptom.el).zIndex, symptom.type === 'covered' && hitBy(set[0])?.contains(symptom.el)) + measured(set[0]) : `Switching off just one of them changes nothing, because the ${set.length > 2 ? 'others still do' : 'other still does'} the damage. That is why this is so hard to find by hand.`;
   const hidden = !symptom.el && symptom.near && /::?(before|after)/.test(set[0].selector) ? ` This is ${ghost(symptom.near, /before$/.test(set[0].selector) ? /before/ : /after$/.test(set[0].selector) ? /after/ : /./)}.` : '';
   show(
     h('h2', { textContent: set.length === 1 ? 'Found it. This line did it.' : `Found it. It takes ${set.length} lines to break this page.` }),
@@ -221,7 +236,7 @@ function verdictFound(fresh = false) {
     h('p', { textContent: reason + hidden }),
     !answer.fineAway && h('p', { className: 'soft', textContent: `At ${result.search.awayWidth}px the page is still broken without ${set.length > 1 ? 'these lines' : 'this line'}. Look there next.` }),
     best && h('details', { open: true }, h('summary', { textContent: 'A gentler fix than deleting it' }), h('div', { className: 'fix' }, diff(best, set[0]), copyButton('Copy fix', () => best.swap ? `${set[0].selector} {\n  ${best.swap.text};\n}` : best.extra)),
-      h('p', { className: 'soft', textContent: `Tested at ${width}px${best.fineAway ? ` and ${result.search.awayWidth}px` : ''}: the problem is gone and ${best.moved ? plural(best.moved, 'other element') + ' moved' : 'nothing else moved'}.` })),
+      h('p', { className: 'soft', textContent: `Tested at ${width}px${best.fineAway ? ` and ${result.search.awayWidth}px` : ''}: the problem is gone and ${best.moved ? plural(best.moved, 'other element') + ' moved' : 'nothing else moved'}.${best.bent ? ' A ::before or ::after changes shape, so look at it once.' : ''}` })),
     h('div', { className: 'actions' }, reproButton(set), h('button', { className: 'button', type: 'button', textContent: 'Keep the fix and look again', onclick: () => keepFix(off, best) })),
     also.length > 0 && h('details', {}, h('summary', { textContent: `${plural(also.length, 'other way')} to fix it` }), pick === 0 && h('p', { className: 'soft', textContent: 'Culprit names the one that disturbs the rest of the page least.' }), h('ul', { className: 'others' }, also.map((a) => h('li', {}, h('button', { className: 'link', type: 'button', onclick: () => { result.pick = answers.indexOf(a); verdictFound(); } }, h('code', { textContent: a.set.map((d) => `${short(d.selector)} { ${line(d)} }`).join('  +  ') })), h('span', { className: 'soft', textContent: a.moved ? `moves ${plural(a.moved, 'other element')}` : 'moves nothing else' }))))),
     h('p', { className: 'soft', textContent: `Tested ${plural(tests, 'version')} of this page${result.capped ? '. The search ran out of time, so there may be better answers' : ''}.` }),
@@ -342,7 +357,7 @@ function renderCode() {
   code.replaceChildren(...parts);
   code.scrollTop = 0;
   $('source-name').textContent = sheets.length === 1 ? sheets[0].name : plural(sheets.length, 'stylesheet');
-  $('source-count').textContent = plural(live.decls.length, 'declaration');
+  $('source-count').textContent = `${plural(live.decls.length, 'line')} to switch off`;
   mark(new Set());
 }
 
@@ -389,7 +404,18 @@ function setPointing(on) {
   drawBox();
 }
 
+// A second outline for the element the guilty line sits on, when that is not the element in trouble.
+function drawHit() {
+  const hit = $('hit');
+  const e = result?.answers?.length ? hitBy(result.answers[result.pick].set[0]) : null;
+  const r = e?.getBoundingClientRect();
+  hit.hidden = !e || busy || e === symptom.el || e === symptom.near || !r.width || !r.height || r.height > height * 0.8 || r.bottom < 0 || r.top > height;
+  if (hit.hidden) return;
+  Object.assign(hit.style, { left: `${Math.max(0, r.left)}px`, top: `${Math.max(0, r.top)}px`, width: `${Math.min(r.right, width) - Math.max(0, r.left)}px`, height: `${Math.min(r.bottom, height) - Math.max(0, r.top)}px` });
+}
+
 function drawBox(target) {
+  drawHit();
   const el = target?.nodeType === 1 ? target : symptom?.el || symptom?.near;
   if (!el || busy || !live) { box.hidden = true; return; }
   const r = el.getBoundingClientRect();
@@ -401,7 +427,7 @@ function drawBox(target) {
   if (!result && !target) box.classList.remove('ok');
   box.classList.toggle('low', top < 26);
   box.classList.toggle('end', left > width * 0.6);
-  $('box-name').textContent = symptom && !symptom.el && el === symptom.near ? `inside ${el.localName}` : describe(el);
+  $('box-name').textContent = symptom && !symptom.el && el === symptom.near ? `hidden inside this ${el.localName}` : describe(el);
   if (height * scale > stage.clientHeight + 1 && !target) setPan(Math.min(top - 30, (top + bottom) / 2 - stage.clientHeight / scale / 2));
 }
 
@@ -527,8 +553,9 @@ addEventListener('drop', async (e) => {
 // A page sent by the bookmarklet.
 addEventListener('message', async (e) => {
   if (e.source !== opener || !opener || e.data?.culprit !== 1) return;
-  const { html, css, width: w } = e.data;
+  const { html, css, width: w, quirks } = e.data;
   const p = readPage(html);
+  if (quirks) p.notes.push(NO_DOCTYPE);
   p.sheets = [];
   p.links = [];
   const doc = new DOMParser().parseFromString(p.html, 'text/html');

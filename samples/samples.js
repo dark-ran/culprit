@@ -129,7 +129,7 @@ ${footer}
 `,
   },
   {
-    id: 'covered', label: 'z-index 9999, but behind', width: 390,
+    id: 'covered', label: 'z-index 9999', width: 390,
     html: page('Fernway orders', `<div class="page">
 ${header('<div class="account"><button class="account__button btn btn--quiet" type="button">Sam</button><ul class="account__menu"><li><a href="#">Orders</a></li><li><a href="#">Addresses</a></li><li><a href="#">Gift cards</a></li><li><a href="#">Sign out</a></li></ul></div>')}
 <main class="wrap orders"><section class="summary"><h1>Your orders</h1><p>Two boxes are on their way.</p><a class="btn" href="#">Track them</a></section>
@@ -200,7 +200,7 @@ ${footer}
 `,
   },
   {
-    id: 'twice', label: 'Two lines', width: 390,
+    id: 'twice', label: 'Takes two lines', width: 390,
     html: page('Fernway workshop', `<div class="page">
 ${header()}
 <section class="section"><div class="wrap stack"><h1>Repotting workshop</h1><p class="muted">Saturday, 10 to 12. Bring a plant that has given up.</p></div></section>
@@ -289,7 +289,7 @@ ${footer}
 `,
   },
   {
-    id: 'markup', label: 'No line', width: 390,
+    id: 'markup', label: 'No line at fault', width: 390,
     html: page('Fernway help', `<div class="page">
 ${header()}
 <main class="wrap help"><h1>Lost parcel?</h1><p>Paste your tracking link into the form and we’ll chase it.</p>

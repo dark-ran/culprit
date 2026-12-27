@@ -3,10 +3,13 @@ import { parseCss, blank, spread } from './css.js';
 
 const FRAME_CSS = `*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}`;
 
+export const NO_DOCTYPE = 'This page has no doctype, so browsers show it in quirks mode. Culprit can only test it in standards mode, where some sizes differ.';
+
 // Returns { html, sheets:[{name, css}], notes:[] }. Scripts never survive this step, and the frame does not allow them either.
 export function readPage(html, css = '', cssName = 'style.css') {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const notes = [];
+  if (/<(html|head)[\s>]/i.test(html) && doc.compatMode === 'BackCompat') notes.push(NO_DOCTYPE);
   const scripts = doc.querySelectorAll('script');
   if (scripts.length) notes.push(`${scripts.length} script${scripts.length > 1 ? 's were' : ' was'} left out. Culprit tests the HTML as written.`);
   doc.querySelectorAll('script, noscript, frame, meta[http-equiv], link[rel~="preload"], link[rel~="modulepreload"]').forEach((e) => e.remove());
@@ -15,6 +18,7 @@ export function readPage(html, css = '', cssName = 'style.css') {
   }
   // Embedded pages stay as empty boxes: their size can be the whole problem, their contents never are.
   for (const el of doc.querySelectorAll('iframe, embed, object')) for (const a of ['src', 'srcdoc', 'data']) el.removeAttribute(a);
+  doc.querySelectorAll('link[rel~="alternate"][rel~="stylesheet"], link[rel~="stylesheet"][disabled]').forEach((e) => e.remove()); // not in use
   const sheets = [];
   const links = [];
   let count = 0;
@@ -34,7 +38,7 @@ export function readPage(html, css = '', cssName = 'style.css') {
     sheets.push({ name: cssName, css, media: '' });
     doc.head.append(slot(doc, sheets.length - 1));
   }
-  return { html: '<!doctype html>\n' + doc.documentElement.outerHTML, sheets, links, notes, quirks: doc.compatMode === 'BackCompat' };
+  return { html: '<!doctype html>\n' + doc.documentElement.outerHTML, sheets, links, notes };
 }
 
 function slot(doc, i) {
@@ -99,7 +103,7 @@ export class LivePage {
     base.textContent = FRAME_CSS;
     this.doc.head.append(base);
     this.sheets = page.sheets.map((s, i) => {
-      const el = this.doc.querySelector(`style[data-culprit-sheet="${i}"]`);
+      const el = this.doc.querySelector(`style[data-culprit-sheet="${i}"]`) || this.doc.head.appendChild(this.doc.createElement('style'));
       if (s.media) el.media = s.media;
       const css = spread(s.css);
       return { name: css === s.css ? s.name : `${s.name} (unminified)`, css, set: (t) => { el.textContent = t; } };
@@ -174,12 +178,18 @@ export class LivePage {
 
   get width() { return this.doc.documentElement.clientWidth; }
 
+  // The size of every positioned ::before and ::after. They have no box to ask for, but a fix can still squash them.
+  shapes() {
+    this.ghosts ??= [...this.doc.body.getElementsByTagName('*')].slice(0, 20000).flatMap((e) => ['::before', '::after'].filter((p) => { const s = this.win.getComputedStyle(e, p); return !/^(none|normal)$/.test(s.content) && /absolute|fixed/.test(s.position); }).map((p) => [e, p]));
+    return this.ghosts.map(([e, p]) => { const s = this.win.getComputedStyle(e, p); return [parseFloat(s.width) || 0, parseFloat(s.height) || 0]; });
+  }
+
   // Where every box is, ignoring scroll. Used to count what else a change moves.
   boxes() {
     this.win.scrollTo(0, 0);
     const all = this.doc.body.getElementsByTagName('*');
     const out = [];
-    for (let i = 0; i < all.length && i < 4000; i++) {
+    for (let i = 0; i < all.length && i < 20000; i++) {
       const r = all[i].getBoundingClientRect();
       out.push([r.left, r.top, r.width, r.height]);
     }
@@ -200,6 +210,13 @@ export function describe(el) {
   if (el.id) return `${el.localName}#${el.id}`;
   const c = [...el.classList].slice(0, 2).map((x) => '.' + x).join('');
   return el.localName + c;
+}
+
+// A selector that means this element only.
+export function exactly(el) {
+  const s = selectorFor(el);
+  if (el.ownerDocument.querySelectorAll(s).length === 1) return s;
+  return `${s}:${el.nextElementSibling ? `nth-child(${[...el.parentElement.children].indexOf(el) + 1})` : 'last-child'}`;
 }
 
 // A selector for this element that a person would write, unique if possible.
