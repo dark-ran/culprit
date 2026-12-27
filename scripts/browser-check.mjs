@@ -148,7 +148,7 @@ checks['the copied fix is the fix on screen'] = async (p) => {
   const copied = await p.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /^\/\* \.signup__field, line 178 of style\.css\. Replaces min-width: 460px; \*\/\nmin-width: min\(460px, 100%\);$/);
 };
-const own = async (p, html, css) => { await start(p); await p.click('#open-own'); await p.fill('#own-html', `<!doctype html>${html}`); await p.fill('#own-css', css); await p.click('#own-go'); await p.waitForFunction(() => !document.querySelector('#own').open); };
+const own = async (p, html, css) => { await start(p); await p.click('#open-own'); await p.fill('#own-html', `<!doctype html>${html}`); await p.fill('#own-css', css); await p.click('#own-go'); await p.waitForFunction(() => !document.querySelector('#own').open && !/Loading your page/.test(document.querySelector('.verdict').textContent)); };
 checks['a fix never unsticks a sticky header'] = async (p) => {
   await own(p, '<header><ul class="menu"><li>One<li>Two</ul></header><div class="bar">Bar</div>', 'body{margin:0}header{position:sticky;top:0;height:40px;z-index:1}\n.menu{position:absolute;top:0;margin:0;width:200px;height:200px;z-index:99;background:#fc0}\n.bar{position:relative;z-index:2;height:1500px;background:#ddd}');
   await p.waitForFunction(() => /ul\.menu is hidden/.test(document.querySelector('#verdict').textContent));
