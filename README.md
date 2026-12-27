@@ -75,7 +75,7 @@ A planted bug is easier than a real one, because there is always one line to fin
 
 ### On real sites
 
-`npm run bench:real` opens live home pages and clicks the bookmark on them, the same way you would. These four could be dragged sideways on 27 December 2026:
+`npm run bench:real` opens live home pages and clicks the bookmark on them, the same way you would. These five could be dragged sideways on 27 December 2026:
 
 | Site and window | Too wide by | Lines of CSS | Time | Line it named | Fix it suggested |
 |---|---|---|---|---|---|
@@ -83,16 +83,17 @@ A planted bug is easier than a real one, because there is always one line to fin
 | [vuejs.org](https://vuejs.org), 768px | 8px | 3,732 | 8.1 s | `margin-right: 10px` on the search icon | `min-width: 0` on `.content`, the flex item around it |
 | [haskell.org](https://www.haskell.org), 768px | 6px | 2,528 | 1.6 s | `margin-left: auto` on `.container` | `max-width: 100%` on `.container` |
 | [lesscss.org](https://lesscss.org), 768px | 2px | 3,346 | 1.5 s | `width: 750px` on `.container` | `width: min(750px, 100%)` |
+| [nodejs.org](https://nodejs.org/en), 390px, on some visits | 11px | 4,354 | 3.2 s | `padding-inline` on a hidden tooltip | anchor that tooltip to the right edge |
 
 The margins on vuejs.org and haskell.org are not wrong in themselves. They are the last bit that doesn't fit, so Culprit says "this line tips it over" and points at the fix instead.
 
 ![Culprit on the Apache home page: a 500px wide search form inside a closed menu](docs/apache.png)
 
-Each fix was tested on Culprit's copy of the page, at 768px and at 1280px. The overflow was gone and nothing around the fix moved. On apache.org the search form is closed at 1280px, so that width still needs a look by hand. The fixes have not been sent to the sites.
+Each of the first four fixes was tested on Culprit's copy of the page, at 768px and at 1280px. The overflow was gone and nothing around the fix moved. On apache.org the search form is closed at 1280px, so that width still needs a look by hand. The fixes have not been sent to the sites.
 
 It failed on two others that day. elixir-lang.org blocks other tabs, so the page never arrived. On r-project.org the copy did not have the 13px overflow that the real page has. All of it is in [`bench/real-sites.json`](bench/real-sites.json).
 
-The nastiest one comes and goes. Nothing you can see on the [Node.js home page](https://nodejs.org/en) is too wide, but its sponsor logos change order, and with some orders the page slid sideways by a few pixels on a phone that day. When the results file was recorded it was fine, so it is not in the table. The screenshot below is from a broken visit. Culprit went through the 4,354 lines of a broken visit and named a line of a tooltip nobody can see, on the logo at the edge. It also cut that page down to a small example that still scrolls.
+The nastiest one comes and goes. Nothing you can see on the [Node.js home page](https://nodejs.org/en) is too wide, but its sponsor logos change order, and with some orders the page slid sideways by 3 to 11 pixels on a phone that day. The results file has one broken visit, at 390px, and six fine ones, at 360px. The screenshot below is from another broken visit, at 360px, with a different logo at the edge. Both times Culprit went through 4,354 lines and named a line of the tooltip nobody can see on that logo: its padding once, its width the other time. It also cut the page in the screenshot down to a small example that still scrolls.
 
 ![Culprit on the Node.js home page, naming a line of the hidden tooltip](docs/nodejs.png)
 
