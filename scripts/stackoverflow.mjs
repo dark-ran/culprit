@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { serve } from './serve.mjs';
 
-// Picked by hand from highly voted questions tagged css with "sticky", "z-index" or "overflowing"/"wider" in the title, a runnable
+// Chosen (not sampled) from highly voted questions tagged css with "sticky", "z-index" or "overflowing"/"wider" in the title, a runnable
 // snippet without scripts, and an accepted answer, whose complaint is one Culprit has a word for. The numbers are the window it breaks in.
-// The last word is a person's reading of the accepted answer next to Culprit's: the same fix, another one that works, or a miss.
+// The verdicts were judged by the AI coding assistant, reading the accepted answer next to Culprit's: the same fix, another one that works, or a miss.
 const ASKED = [
   [44446671, '.sticky', 390, 400, 'same'], [49848196, '#footerNav', 390, 760, 'same'], [47723554, 'div.sticky', 390, 400, 'same'],
   [5218927, '#over', 1280, 760, 'same'], [20971340, '#relative', 390, 760, 'same'], [32816750, '.up', 390, 760, 'other'], [19841997, '.inner', 390, 760, 'same'], [36073656, '#mtitle', 1280, 760, 'miss'], [35772655, '.div1', 390, 760, 'same'],
