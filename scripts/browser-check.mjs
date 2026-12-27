@@ -432,6 +432,19 @@ checks['100vw and the scrollbar'] = async (p) => {
   await p.click('#widths [data-w="1280"]');
   await p.waitForFunction(() => /includes the scrollbar/.test(document.querySelector('#verdict').textContent));
 };
+checks['a carousel is not missing anything'] = async (p) => {
+  await own(p, '<div class="rail"><div>A</div><div>B</div><div>C</div><div>D</div></div>', '.rail{display:flex;gap:8px;overflow-x:auto}.rail div{flex:0 0 200px;height:100px;background:#ddd}');
+  await p.waitForFunction(() => /Nothing is obviously/.test(document.querySelector('#verdict').textContent));
+  assert.equal(await p.locator('#verdict select').count(), 0);
+};
+checks['long code scrolls in its own box'] = async (p) => {
+  await own(p, '<div class="content"><h1>Article</h1><p>Some words before it.</p><pre>const result = await fetchEverythingFromTheServer({ retries: 3, timeout: 10000 });</pre></div>', '.content{padding:16px}');
+  assert.match(await find(p), /pre \{ overflow-x: auto; \}/);
+};
+checks['dots at the end of a line are kept'] = async (p) => {
+  await own(p, '<div class="row"><img width=40 height=40><div class="t"><p class="n">A very long file name that should be cut off with dots because it never fits on a phone screen.pdf</p></div></div>', '.row{display:flex;gap:8px}\n.n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}');
+  assert.match(await find(p), /\.t \{ min-width: 0; \}/);
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));

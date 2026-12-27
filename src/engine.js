@@ -6,7 +6,7 @@
 //     part of the page. A line is guilty if that alone fixes the page. (CSS lines can cancel each other out, so step 1 alone can miss one.)
 //  3. If no single line is enough, the page is broken twice: switch one survivor off, shrink again, and look for pairs and triples.
 //  4. Judge: rank the guilty by how much of the rest of the page moves without them, on a phone and on a desktop.
-import { SYMPTOMS, isVisible } from './symptoms.js';
+import { SYMPTOMS, isVisible, pageOverflow } from './symptoms.js';
 import { selectorFor, exactly } from './page.js';
 
 const LIMIT = 6000; // tests
@@ -36,6 +36,7 @@ export class Search {
   async fixes(off, swap, extra) {
     const m = await this.test(off, swap, extra);
     if (m.broken) return false;
+    if (this.over !== undefined && this.symptom.type !== 'scroll' && pageOverflow(this.live.doc) > this.over + 1) return false; // no trading one bug for another
     // Something else may still be too wide, but this change has to have made the page narrower.
     if (this.symptom.type === 'scroll' && m.amount > 1 && m.amount > this.before.amount - 1) return false;
     if (this.symptom.type === 'covered' && m.amount > 0.05) return false; // half out from under is not out
@@ -82,6 +83,7 @@ export class Search {
     const full = await this.test(new Set());
     if (!full.broken) return { status: 'fine', tests: this.tests };
     this.before = full;
+    this.over = pageOverflow(this.live.doc);
     this.seen = !!this.symptom.el && isVisible(this.symptom.el);
     this.boxes = this.live.boxes();
     this.shapes = this.live.shapes();
@@ -243,7 +245,10 @@ export class Search {
     // shortcut: later rules that override it are not checked, compare computed styles if that ever misleads.
     const later = d ? this.live.decls.filter((x) => x.sheet === d.sheet && x.rule === d.rule && x.start > d.start && !(d.important && !x.important)).map((x) => x.prop) : [];
     const counts = (text) => text.split(';').every((x) => !later.includes(x.slice(0, x.indexOf(':')).trim()));
-    if (d) for (const text of swaps(d, type).filter((t) => valid(t) && counts(t))) tries.push({ swap: { decl: d, text } });
+    // Text that is cut off with dots is meant to stay on one line. The box around it is what has to give way.
+    let dots = false;
+    try { dots = d?.prop === 'white-space' && !d.inline && this.live.win.getComputedStyle(this.live.doc.querySelector(d.selector)).textOverflow === 'ellipsis'; } catch { /* a selector we can't look up */ }
+    if (d && !dots) for (const text of swaps(d, type).filter((t) => valid(t) && counts(t))) tries.push({ swap: { decl: d, text } });
     // A bar that stays on screen is meant to be on top. The content has to start below it, not climb over it.
     const bar = this.bar();
     if (bar) tries.push({ extra: `body { padding-top: ${Math.ceil(bar.getBoundingClientRect().bottom)}px; }` });
@@ -252,7 +257,7 @@ export class Search {
         // Something already positioned stays the way it is: `position: relative` would unstick a sticky header.
         const placed = type === 'covered' && this.live.win.getComputedStyle(e).position !== 'static';
         const rest = placed ? text.replace(/^position: relative(; )?/, '') : text;
-        if (rest) tries.push({ extra: `${selectorFor(e)} { ${rest}; }` });
+        if (rest) tries.push({ extra: `${selectorFor(e)} { ${rest}; }`, up });
       }
     }
     // A tooltip that hangs over the edge keeps its shape if it is lined up with the edge instead.
@@ -274,7 +279,7 @@ export class Search {
     // When something sticks out of its parent, making the parent bigger is no answer either.
     const theirs = type === 'sticksOut' && d && !d.inline && !el.matches(d.selector.replace(/::?(before|after)\b/g, ''));
     const kind = (r) => (r.swap ? (theirs ? 3 : 0) : /overflow-x|contents/.test(r.extra) ? 2 : 1);
-    out.sort((a, b) => a.worse - b.worse || a.bent - b.bent || kind(a) - kind(b) || a.moved - b.moved || a.shift - b.shift);
+    out.sort((a, b) => a.worse - b.worse || a.bent - b.bent || kind(a) - kind(b) || (kind(a) === 2 ? a.up - b.up : 0) || a.moved - b.moved || a.shift - b.shift);
     this.live.apply(new Set());
     return out;
   }

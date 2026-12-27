@@ -32,13 +32,19 @@ function clippedRect(el) {
   return box;
 }
 
+// In a carousel, what lies past the edge is a swipe away.
+function swipes(el) {
+  for (let p = el.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(css(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return true;
+  return false;
+}
+
 export function isVisible(el) {
   const s = css(el);
   if (s.visibility !== 'visible' || s.display === 'none') return false;
   const b = clippedRect(el);
   if (b.right - b.left < 1 || b.bottom - b.top < 1) return false;
   const root = el.ownerDocument.scrollingElement, w = el.ownerDocument.defaultView;
-  if (b.right <= 0 || b.bottom + w.scrollY <= 0 || b.left >= root.clientWidth && root.scrollWidth <= root.clientWidth + 1) return false;
+  if (b.right <= 0 || b.bottom + w.scrollY <= 0 || b.left >= root.clientWidth && root.scrollWidth <= root.clientWidth + 1 && !swipes(el)) return false;
   return opacityOf(el) > 0.05;
 }
 

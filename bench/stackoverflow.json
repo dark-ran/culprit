@@ -155,7 +155,6 @@
   "symptom": "sticksOut",
   "status": "found",
   "line": "div { white-space: nowrap }",
-  "fix": "white-space: normal",
   "others": [],
   "verdict": "other"
  },
