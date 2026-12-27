@@ -7,7 +7,7 @@
   "scrollsBy": 293,
   "says": "The page scrolls sideways",
   "lines": 3653,
-  "seconds": 2,
+  "seconds": 2.1,
   "line": "width: 500px; in .navbar-nav > li > .dropdown-menu.search-form, line 457 of styles.css",
   "fix": "width: min(500px, 100%);",
   "after": "The page fits its 768px window. No more sideways scroll."
@@ -16,9 +16,14 @@
   "site": "nodejs.org/en",
   "width": 390,
   "date": "2026-12-27",
-  "visits": 6,
-  "scrollsBy": 0,
-  "says": "Nothing is obviously broken at this width"
+  "visits": 1,
+  "scrollsBy": 11,
+  "says": "The page scrolls sideways",
+  "lines": 4354,
+  "seconds": 3.2,
+  "line": "padding-inline: calc(var(--spacing) * 2.5); in [data-tooltip]:after in @layer utilities, line 964 of 3chmj2xy1nd4o.css (unminified)",
+  "fix": ".EPgSia_button.EPgSia_secondary:nth-child(6)::after { left: auto; right: 0; transform: none; translate: none; }",
+  "after": "The page fits its 390px window. No more sideways scroll."
  },
  {
   "site": "nodejs.org/en",
@@ -61,7 +66,7 @@
   "visits": 1,
   "scrollsBy": 2,
   "says": "The page scrolls sideways",
-  "lines": 3354,
+  "lines": 3346,
   "seconds": 1.5,
   "line": "width: 750px; in .container in @media (min-width: 768px), line 781 of index.css",
   "fix": "width: min(750px, 100%);",

@@ -219,6 +219,13 @@ function hitBy(d) {
   try { return [...live.doc.querySelectorAll(d.selector.replace(/::?(before|after)\b/g, ''))].sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0] || null; } catch { return null; }
 }
 
+// Whether a line sits on the covered element, on something around it, or on what lies over it.
+function roleOf(d) {
+  let hits = d.inline ? [d.inline] : [];
+  try { if (!d.inline) hits = [...live.doc.querySelectorAll(d.selector.replace(/::?(before|after)\b/g, ''))]; } catch { /* a selector we can't look up */ }
+  return hits.includes(symptom.el) ? 'self' : hits.some((e) => e.contains(symptom.el)) ? 'around' : 'over';
+}
+
 // The numbers behind the explanation, read from the page while it is broken.
 function measured(d) {
   if (symptom.type !== 'scroll' || !symptom.el || !/width|size|flex|space/.test(d.prop)) return '';
@@ -263,7 +270,7 @@ function verdictFound(fresh = false) {
   };
   const best = pick === 0 ? repairs[0] : null;
   const also = answers.filter((_, i) => i !== pick).slice(0, 6);
-  const reason = set.length === 1 ? why(set[0], symptom.type, name, symptom.type === 'covered' && live.win.getComputedStyle(symptom.el).zIndex, symptom.type === 'covered' && hitBy(set[0])?.contains(symptom.el)) + measured(set[0]) : `Switching off just one of them is not enough, because the ${set.length > 2 ? 'others still do' : 'other still does'} the damage. That is why this is so hard to find by hand.`;
+  const reason = set.length === 1 ? why(set[0], symptom.type, name, symptom.type === 'covered' && live.win.getComputedStyle(symptom.el).zIndex, symptom.type === 'covered' && roleOf(set[0])) + measured(set[0]) : `Switching off just one of them is not enough, because the ${set.length > 2 ? 'others still do' : 'other still does'} the damage. That is why this is so hard to find by hand.`;
   // Spacing is rarely wrong in itself. It is the last thing that doesn't fit into a box that is too narrow or can't shrink.
   const tips = symptom.type === 'scroll' && set.length === 1 && best?.extra && /^(margin|padding|gap|column-gap)/.test(set[0].prop) && !/-[\d.]/.test(set[0].value);
   const target = hitBy(set[0]);
@@ -322,7 +329,7 @@ function tell(m, on) {
 function settleView(broken) {
   const { type } = symptom, el = symptom.el || symptom.near;
   live.win.scrollTo(0, 0);
-  if (type === 'sticky') live.win.scrollTo(0, 260);
+  if (type === 'sticky') live.win.scrollTo(0, result?.before?.gone || 260);
   else if (el) { bring(el); live.win.scrollTo(0, live.win.scrollY); }
   box.classList.toggle('ok', !broken);
   drawBox();
@@ -559,11 +566,16 @@ function picked(el, under) {
   if (list.length === 1) return accuse(list[0]);
   if (!list.length) {
     symptom = null;
-    show(h('h2', { textContent: `${describe(el)} measures fine` }), h('p', { textContent: `It is visible, uncovered, and inside its parent.${live.win.getComputedStyle(el).position === 'sticky' ? (SYMPTOMS.sticky.measure(live.doc, el).unknown ? ' The page is too short to scroll, so there is no telling whether it sticks.' : ' It is sticky, but Culprit only tests whether things stick to the top of the page.') : ''} Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick.` }),
+    show(h('h2', { textContent: `${describe(el)} measures fine` }), h('p', { textContent: `It is visible, inside its parent, and no box with a background or a picture lies over it.${stickyWord(el)} Culprit looks for things that scroll sideways, stick out, hide, disappear or don’t stick. It does not notice text that runs into other text.` }),
       h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Pick something else', onclick: () => setPointing(true) })));
     return;
   }
   show(h('h2', { textContent: 'What’s wrong with it?' }), h('div', { className: 'choice' }, list.slice(0, 6).map((c) => h('button', { className: 'button', type: 'button', textContent: SYMPTOMS[c.type].title(c.el), onclick: () => accuse(c) }))));
+}
+function stickyWord(el) {
+  if (live.win.getComputedStyle(el).position !== 'sticky') return '';
+  const m = SYMPTOMS.sticky.measure(live.doc, el);
+  return m.unknown ? ' The page is too short to scroll, so there is no telling whether it sticks.' : m.stuck ? ' It sticks to the top while the page scrolls.' : ' It is sticky, but Culprit only tests whether things stick to the top of the page.';
 }
 $('point').onclick = () => { if (!busy) setPointing(!stage.classList.contains('pointing')); };
 $('widths').onclick = (e) => { if (e.target.dataset.w) setWidth(+e.target.dataset.w || +e.target.value); };
@@ -641,6 +653,7 @@ addEventListener('drop', async (e) => {
 addEventListener('message', async (e) => {
   if (e.source !== opener || !opener || e.data?.culprit !== 1) return;
   const { html, css, width: w, quirks, imports = {} } = e.data;
+  history.replaceState(null, '', location.pathname); // the page is only sent once, so a reload starts over
   const p = readPage(html);
   if (quirks) p.notes.push(NO_DOCTYPE);
   p.sheets = [];

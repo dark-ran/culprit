@@ -287,7 +287,7 @@ function swaps(d, type) {
   const out = [];
   if (type === 'scroll' || type === 'sticksOut') {
     if (d.prop === 'min-width') out.push(`min-width: min(${v}, 100%)`, `box-sizing: border-box; min-width: min(${v}, 100%)`);
-    if (/^(width|inline-size)$/.test(d.prop) && /\d/.test(v)) out.push(`box-sizing: border-box; ${d.prop}: ${v}`, `max-width: ${v}`, `width: min(${v}, 100%)`, 'width: 100%');
+    if (/^(width|inline-size)$/.test(d.prop) && /\d/.test(v)) out.push(`box-sizing: border-box; ${d.prop}: ${v}`, ...(/%/.test(v) ? [] : [`max-width: ${v}`]), `width: min(${v}, 100%)`, 'width: 100%');
     if (/max-content/.test(v)) out.push(`${d.prop}: ${v.replace(/max-content/g, 'fit-content')}`);
     if (d.prop === 'white-space') out.push('white-space: normal');
     if (/^grid-template(-columns)?$/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/repeat\(\s*\d+\s*,\s*minmax\(\s*([\d.]+\w+)\s*,/g, 'repeat(auto-fit, minmax(min($1, 100%),')}`, `${d.prop}: ${v.replace(/(^|[\s,(])(\d*\.?\d+fr)/g, '$1minmax(0, $2)')}`, `${d.prop}: ${v.replace(/minmax\(\s*([\d.]+\w+)\s*,/g, 'minmax(min($1, 100%),')}`);

@@ -63,13 +63,13 @@ The first run was worse. It blamed a background colour for the 535-vote question
 
 | Symptom | Bugs planted | Named first | Somewhere in the list |
 |---|---|---|---|
-| Page scrolls sideways | 94 | 91 | 94 |
-| Element is missing | 107 | 106 | 107 |
+| Page scrolls sideways | 93 | 90 | 93 |
+| Element is missing | 110 | 110 | 110 |
 | Behind something despite its z-index | 77 | 77 | 77 |
-| Sticky doesn't stick | 28 | 28 | 28 |
-| **All** | **306** | **302 (99%)** | **306** |
+| Sticky doesn't stick | 26 | 26 | 26 |
+| **All** | **306** | **303 (99%)** | **306** |
 
-On a desktop PC the typical search took about a second, and the slowest under two. In the four that weren't named first, another line fixed the page too, and moved no more than the planted one did. Every case is in [`bench/results.json`](bench/results.json).
+On a desktop PC the typical search took about a second, and the slowest under two. In the three that weren't named first, another line fixed the page too, and moved no more than the planted one did. Every case is in [`bench/results.json`](bench/results.json).
 
 A planted bug is easier than a real one, because there is always one line to find. A planted line only counts when it visibly breaks the page. The fifth kind of trouble, an element sticking out of its parent, is not in the benchmark.
 
@@ -79,10 +79,10 @@ A planted bug is easier than a real one, because there is always one line to fin
 
 | Site and window | Too wide by | Lines of CSS | Time | Line it named | Fix it suggested |
 |---|---|---|---|---|---|
-| [apache.org](https://www.apache.org), 768px | 293px | 3,653 | 2.0 s | `width: 500px` on the search form inside the closed menu | `width: min(500px, 100%)` |
+| [apache.org](https://www.apache.org), 768px | 293px | 3,653 | 2.1 s | `width: 500px` on the search form inside the closed menu | `width: min(500px, 100%)` |
 | [vuejs.org](https://vuejs.org), 768px | 8px | 3,732 | 8.1 s | `margin-right: 10px` on the search icon | `min-width: 0` on `.content`, the flex item around it |
 | [haskell.org](https://www.haskell.org), 768px | 6px | 2,528 | 1.6 s | `margin-left: auto` on `.container` | `max-width: 100%` on `.container` |
-| [lesscss.org](https://lesscss.org), 768px | 2px | 3,354 | 1.5 s | `width: 750px` on `.container` | `width: min(750px, 100%)` |
+| [lesscss.org](https://lesscss.org), 768px | 2px | 3,346 | 1.5 s | `width: 750px` on `.container` | `width: min(750px, 100%)` |
 
 The margins on vuejs.org and haskell.org are not wrong in themselves. They are the last bit that doesn't fit, so Culprit says "this line tips it over" and points at the fix instead.
 
@@ -99,6 +99,7 @@ The nastiest one comes and goes. Nothing you can see on the [Node.js home page](
 ## What it can't do
 
 - It knows five kinds of broken: scrolls sideways, sticks out sideways from its parent, covered, missing, doesn't stick. "It looks ugly" is not one of them.
+- Covered means that a box with a background or a picture lies on top. Text that runs into other text goes unnoticed.
 - Line numbers are for the CSS the browser got. If yours is built from Sass or Tailwind, search your source for the selector it names.
 - It tests the page as it is right now. Bugs that need a hover, an open menu or a script have to be on screen when you click the bookmark.
 - Some sites block other tabs from talking to them, and some stylesheets can't be read by other sites. Culprit says so when that happens.

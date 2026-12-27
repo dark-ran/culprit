@@ -95,7 +95,7 @@ export async function minimalPage(frame, page, symptom, path, nearPath, guilty) 
   const at = el ? order(el) : -1;
   const inline = mine.filter((d) => d.inline).map((d) => `<!-- the culprit: ${text(d).replace(/--/g, '- -')} in a style attribute -->\n`).join('');
   const body = inline + tidy(live.doc.body);
-  const html = `<!doctype html>\n<meta name="viewport" content="width=device-width">\n${css ? `<style>\n${css}</style>\n` : ''}${body}\n`;
+  const html = `<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width">\n${css ? `<style>\n${css}</style>\n` : ''}${body}\n`;
 
   // Load the result from scratch and measure it, so what gets copied is known to work.
   const broken = async (sheet, whole) => {

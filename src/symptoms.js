@@ -139,7 +139,12 @@ export function stickyState(el) {
   w.scrollTo(0, goal);
   const drift = from - el.getBoundingClientRect().top, went = w.scrollY - y;
   w.scrollTo(0, 0);
-  return { stuck: Math.abs(drift) < went / 2, drift };
+  if (Math.abs(drift) >= went / 2) return { stuck: false, drift };
+  // It sticks at first, but it leaves when its parent ends. That is a bug if what comes after it runs on past that parent.
+  const p = el.parentElement, end = p.getBoundingClientRect().bottom;
+  const next = [...p.children].slice([...p.children].indexOf(el) + 1);
+  if (room > end + 20 && next.some((c) => /static|relative/.test(css(c).position) && c.getBoundingClientRect().bottom > end + 72)) return { stuck: false, drift: 60, gone: end + 20 };
+  return { stuck: true, drift };
 }
 
 export const SYMPTOMS = {

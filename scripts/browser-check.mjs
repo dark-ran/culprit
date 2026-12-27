@@ -340,6 +340,34 @@ checks['bookmark: the css as written, and what it imports'] = async (p) => {
     await q.close();
   } finally { s.close(); }
 };
+checks['the reason fits the case'] = async (p) => {
+  for (const [html, css, want, not] of [
+    ['<div class="box">Hello</div>', 'body{margin:0}.box{width:100%;padding:20px}', /100% is all the room|padding/i, /no matter how narrow/],
+    ['<div class="box">Hello</div>', 'body{margin:0}.box{width:calc(100% + 40px)}', /works out wider/, /no matter how narrow|max-width: calc/]]) {
+    await p.goto('about:blank');
+    await own(p, html, css);
+    const said = await find(p);
+    assert.match(said, want);
+    assert.doesNotMatch(said, not);
+  }
+  for (const css of ['opacity:0.9', 'transform:translateZ(0)']) {
+    await p.goto('about:blank');
+    await own(p, '<div class="menu">Menu item text here</div><div class="banner">Banner</div>', `body{margin:0}.menu{position:absolute;top:0;width:200px;height:60px;background:#fc0}\n.banner{height:100px;background:navy;color:#fff;\n${css}}`);
+    await pick(p, '.menu');
+    const said = await find(p);
+    assert.match(said, /puts (it|\.banner) over div\.menu/);
+    assert.doesNotMatch(said, /the auto/);
+  }
+};
+checks['sticky in a body that is only one screen tall'] = async (p) => {
+  await own(p, '<header class="h">Head</header><p style="height:2000px">long</p>', 'html,body{margin:0;height:100%}\n.h{position:sticky;top:0;background:#eee}');
+  assert.match(await find(p), /height: 100%[\s\S]*runs out of room/);
+  await p.waitForSelector('.proof.ok');
+  const top = () => p.evaluate(() => document.querySelector('#frame').contentDocument.querySelector('.h').getBoundingClientRect().top);
+  assert.ok(Math.abs(await top()) < 2);
+  await p.click('.switch');
+  assert.ok((await top()) < -10); // and it can be seen leaving
+};
 checks['a page that never arrives'] = async (p) => {
   await p.goto(`${BASE}#grab`);
   await p.waitForFunction(() => /never arrived/.test(document.querySelector('#verdict').textContent));
