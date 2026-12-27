@@ -29,13 +29,14 @@ export function why(d, type, name) {
   }
   // scroll, sticksOut
   if (/^min-(width|inline-size)$/.test(p)) return `min-width always wins over width and max-width, so ${d.selector} stays ${v} wide even when there is less room.`;
-  if (/^(width|inline-size|flex-basis)$/.test(p)) return /vw/.test(v) ? `${v} is measured from the whole window and ignores the padding and margins around ${d.selector}.` : `${d.selector} is ${v} wide no matter how narrow the screen is.`;
+  if (/^(width|inline-size|flex-basis)$/.test(p) && /\d/.test(v)) return /vw/.test(v) ? `${v} is measured from the whole window and ignores the padding and margins around ${d.selector}.` : `${d.selector} is ${v} wide no matter how narrow the screen is.`;
   if (p === 'white-space') return 'The text is not allowed to wrap, so its box grows as long as the text.';
   if (/^grid/.test(p)) return 'These columns have a minimum width that adds up to more than the space there is.';
   if (/^flex/.test(p)) return 'The items are not allowed to shrink or wrap when the row runs out of room.';
-  if (p === 'display') return 'Items in this row refuse to get narrower than their longest word.';
+  if (p === 'display' && /flex|grid/.test(v)) return 'Items in this row refuse to get narrower than their longest word.';
   if (/^margin/.test(p)) return 'The margin pushes the box past the edge of its parent.';
-  if (/^padding|^box-sizing/.test(p)) return 'The padding is added on top of the width, and the sum doesn’t fit.';
+  if (p === 'box-sizing') return 'The padding is added on top of the width, and the sum doesn’t fit.';
+  if (/^padding/.test(p)) return `This padding makes ${d.selector} wider than the room it has.`;
   if (/^(left|right|inset.*|transform|translate|position)$/.test(p)) return 'The box is moved, and the page grows sideways to keep it reachable.';
   if (/letter-spacing|font|text/.test(p)) return 'It makes a single word wider than the space it has, and words don’t break by default.';
   return 'With this line on, the box needs more width than there is.';

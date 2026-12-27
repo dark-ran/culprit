@@ -47,6 +47,7 @@ button, textarea, select { font: inherit; color: inherit; }
 .box { position: absolute; border: 3px solid var(--guilty); pointer-events: none; }
 .box span { position: absolute; left: -3px; bottom: 100%; padding: 1px 7px; background: var(--guilty); color: #fff; font: 600 13px/1.5 var(--mono); white-space: nowrap; }
 .box.low span { bottom: auto; top: 0; left: 0; }
+.box.end span { left: auto; right: -3px; }
 .box.ok { border-color: var(--fixed); }
 .box.ok span { background: var(--fixed); }
 .pointing .box { border-color: var(--ink); }

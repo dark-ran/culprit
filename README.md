@@ -37,7 +37,7 @@ Culprit never reads the CSS and guesses. Every answer comes from changing the st
 4. **Look for accomplices.** If no single line is enough, look for pairs and triples. If the page is broken with no CSS at all, say so, and test the line that is missing instead.
 5. **Rank.** When several lines would fix it, prefer the one that moves the least of everything else, at 390px and at 1280px.
 
-Lines are switched off by overwriting them with spaces, so line numbers always match your file.
+Lines are switched off by overwriting them with spaces, so line numbers match your file. Minified files are spread out to one declaration per line first.
 
 ## Does it work?
 
@@ -45,14 +45,22 @@ Lines are switched off by overwriting them with spaces, so line numbers always m
 
 | Symptom | Bugs planted | Named first | Somewhere in the list |
 |---|---|---|---|
-| Page scrolls sideways | 138 | 131 | 138 |
-| Element is missing | 143 | 142 | 143 |
-| Sticky doesn't stick | 25 | 25 | 25 |
+| Page scrolls sideways | 135 | 128 | 135 |
+| Element is missing | 141 | 140 | 141 |
+| Sticky doesn't stick | 30 | 30 | 30 |
 | **All** | **306** | **298 (97%)** | **306** |
 
-Half of the searches finished in under a second on a desktop PC, and the slowest took 1.8 seconds. In the eight that weren't named first, another line fixed the page too, and moved no more than the planted one did. Every case is in [`bench/results.json`](bench/results.json).
+Half of the searches finished in under a second on a desktop PC, and the slowest took 1.9 seconds. In the eight that weren't named first, another line fixed the page too, and moved no more than the planted one did. Every case is in [`bench/results.json`](bench/results.json).
 
-These bugs were planted, not collected in the wild, and z-index problems are not in the benchmark.
+The benchmark bugs were planted, not collected in the wild, and z-index problems are not part of it.
+
+### A real one
+
+On 27 December 2026 the [Node.js home page](https://nodejs.org/en) could be dragged 9px sideways on a 390px wide phone, and nothing on it looked too wide. Culprit went through its 4,354 declarations in a few seconds and named the padding of a tooltip nobody can see. The tooltip belongs to the sponsor logo at the edge of the screen. At 375px or 412px the logos wrap differently, no tooltip reaches the edge, and the page is fine, which is why a bug like this is easy to miss and miserable to hunt by hand.
+
+Culprit also cut the page down to a small example that still scrolls.
+
+![Culprit on the Node.js home page, naming the hidden tooltip's padding](docs/nodejs.png)
 
 ## What it can't do
 

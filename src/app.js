@@ -105,10 +105,11 @@ function accuse(s) {
   live.apply(new Set());
   const m = SYMPTOMS[s.type].measure(live.doc, s.el);
   if (s.type === 'sticky' || s.type === 'scroll') live.win.scrollTo(0, 0);
-  if (s.type === 'scroll' && s.el) { bring(s.el); live.win.scrollTo(0, live.win.scrollY); }
+  if (s.type === 'scroll' && (s.el || s.near)) { bring(s.el || s.near); live.win.scrollTo(0, live.win.scrollY); }
   drawBox();
   show(h('h2', { textContent: SYMPTOMS[s.type].title(s.el) }), h('p', { textContent: SYMPTOMS[s.type].says(m, live.doc, s.el) }),
-    s.type === 'scroll' && s.el ? h('p', { textContent: `${describe(s.el)} reaches furthest. But which of the ${plural(live.decls.length, 'line')} makes it do that?` }) : h('p', { textContent: `Which of the ${plural(live.decls.length, 'line')} is to blame?` }),
+    s.type === 'scroll' && !s.el && s.near ? h('p', { textContent: `It comes from something you can’t see inside ${describe(s.near)}, most likely a ::before or ::after. Which of the ${plural(live.decls.length, 'line')} makes it do that?` })
+      : s.type === 'scroll' && s.el ? h('p', { textContent: `${describe(s.el)} reaches furthest. But which of the ${plural(live.decls.length, 'line')} makes it do that?` }) : h('p', { textContent: `Which of the ${plural(live.decls.length, 'line')} is to blame?` }),
     h('div', { className: 'actions' }, h('button', { className: 'button button--solid button--big', type: 'button', id: 'go', textContent: 'Find the line', onclick: search })), notes());
 }
 
@@ -224,7 +225,7 @@ function tell(m, on) {
 
 // Scrolls the page to where the difference can be seen, and outlines the element.
 function settleView(broken) {
-  const { type, el } = symptom;
+  const { type } = symptom, el = symptom.el || symptom.near;
   live.win.scrollTo(0, 0);
   if (type === 'sticky') live.win.scrollTo(0, 260);
   else if (el) { bring(el); live.win.scrollTo(0, live.win.scrollY); }
@@ -249,11 +250,11 @@ function reproButton(set) {
     spare.style.width = `${width}px`;
     spare.style.height = `${height}px`;
     const mine = turn;
-    const path = symptom.el ? [...live.doc.body.getElementsByTagName('*')].indexOf(symptom.el) : -1;
+    const all = [...live.doc.body.getElementsByTagName('*')];
     // The spare copy starts from the CSS as it is now, including fixes already kept.
     const now = { ...page, sheets: live.sheets.filter((s) => !s.inline).map((s, i) => ({ name: s.name, css: s.css, media: page.sheets[i]?.media || '' })) };
     let out = null;
-    try { out = await minimalPage(spare, now, symptom, path, set); } catch (e) { console.error(e); }
+    try { out = await minimalPage(spare, now, symptom, all.indexOf(symptom.el), all.indexOf(symptom.near), set); } catch (e) { console.error(e); }
     if (mine !== turn) return;
     if (!out) { b.replaceWith(h('span', { className: 'soft', textContent: 'This one only shows up on the full page.' })); return; }
     const made = h('details', { open: true }, h('summary', { textContent: `The same bug in ${out.lines} lines` }),
@@ -354,7 +355,7 @@ function setPointing(on) {
 }
 
 function drawBox(target) {
-  const el = target?.nodeType === 1 ? target : symptom?.el;
+  const el = target?.nodeType === 1 ? target : symptom?.el || symptom?.near;
   if (!el || busy || !live) { box.hidden = true; return; }
   const r = el.getBoundingClientRect();
   box.hidden = !(r.width && r.height);
@@ -364,6 +365,7 @@ function drawBox(target) {
   Object.assign(box.style, { left: `${left}px`, top: `${top}px`, width: `${Math.max(6, right - left)}px`, height: `${Math.max(6, bottom - top)}px`, borderRightStyle: r.right > width + 1 ? 'dashed' : 'solid' });
   if (!result && !target) box.classList.remove('ok');
   box.classList.toggle('low', top < 26);
+  box.classList.toggle('end', left > width * 0.6);
   $('box-name').textContent = describe(el);
 }
 
@@ -507,5 +509,5 @@ if (location.hash === '#grab' && opener) {
   opener.postMessage('culprit-ready', '*');
   setTimeout(() => {
     if (!live) show(h('h2', { textContent: 'The page never arrived' }), h('p', { textContent: 'Some sites stop other tabs from talking to them. Save the page from your browser instead, then drop the .html and .css files here.' }), h('div', { className: 'actions' }, h('button', { className: 'button button--solid', type: 'button', textContent: 'Use your own page', onclick: () => own.showModal() })));
-  }, 12000);
+  }, 20000);
 } else openSample(SAMPLES.find((s) => location.hash === `#${s.id}`) || SAMPLES[0]);

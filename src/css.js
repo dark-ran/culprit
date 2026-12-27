@@ -113,6 +113,20 @@ function nest(parent, child) {
   return child.includes('&') ? child.replaceAll('&', p) : /^[>+~]/.test(child) ? `${p} ${child}` : `${p} ${child.replace(/,\s*/g, `, ${p} `)}`;
 }
 
+// Minified CSS gets one declaration per line, so that "line 812" means something. Only adds white space between statements.
+export function spread(css) {
+  if (css.length < 400 || css.length / css.split('\n').length < 200) return css;
+  let depth = 0, out = '';
+  // Comments, strings, brackets and escapes are copied whole.
+  for (const [t] of css.matchAll(/\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|url\([^)"']*\)|\\[\s\S]|[^\\]/g)) {
+    if (t === '}') { depth = Math.max(0, depth - 1); out = out.trimEnd() + '\n' + '  '.repeat(depth) + '}\n' + '  '.repeat(depth); continue; }
+    out += t;
+    if (t === '{') depth++;
+    if (t === '{' || t === ';') out += '\n' + '  '.repeat(depth);
+  }
+  return out;
+}
+
 // The stylesheet with the given declarations replaced by spaces. Line numbers and offsets stay the same.
 export function blank(css, decls) {
   if (!decls.length) return css;

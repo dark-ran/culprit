@@ -44,34 +44,34 @@
    "bugs": 306,
    "first": 298,
    "listed": 306,
-   "medianTests": 291,
-   "medianMs": 954,
-   "maxMs": 1806
+   "medianTests": 290,
+   "medianMs": 1006,
+   "maxMs": 1778
   },
   "byType": {
    "scroll": {
-    "bugs": 138,
-    "first": 131,
-    "listed": 138,
-    "medianTests": 295,
-    "medianMs": 979,
-    "maxMs": 1806
+    "bugs": 135,
+    "first": 128,
+    "listed": 135,
+    "medianTests": 294,
+    "medianMs": 1016,
+    "maxMs": 1778
    },
    "missing": {
-    "bugs": 143,
-    "first": 142,
-    "listed": 143,
+    "bugs": 141,
+    "first": 140,
+    "listed": 141,
     "medianTests": 287,
-    "medianMs": 941,
-    "maxMs": 1528
+    "medianMs": 990,
+    "maxMs": 1746
    },
    "sticky": {
-    "bugs": 25,
-    "first": 25,
-    "listed": 25,
-    "medianTests": 277,
-    "medianMs": 948,
-    "maxMs": 1443
+    "bugs": 30,
+    "first": 30,
+    "listed": 30,
+    "medianTests": 278,
+    "medianMs": 1010,
+    "maxMs": 1564
    }
   }
  },
@@ -85,7 +85,7 @@
    "named": ".py-4 { padding-left: 460px }",
    "answers": 1,
    "tests": 298,
-   "ms": 1193,
+   "ms": 1701,
    "status": "found",
    "job": 0
   },
@@ -98,7 +98,7 @@
    "named": ".row { min-width: 640px }",
    "answers": 1,
    "tests": 301,
-   "ms": 1134,
+   "ms": 1436,
    "status": "found",
    "job": 0
   },
@@ -111,7 +111,7 @@
    "named": "section#contact form#contactForm .form-group { transform: scale(0) }",
    "answers": 1,
    "tests": 330,
-   "ms": 1284,
+   "ms": 1746,
    "status": "found",
    "job": 0
   },
@@ -124,7 +124,7 @@
    "named": ".rounded-circle { display: none }",
    "answers": 1,
    "tests": 361,
-   "ms": 1356,
+   "ms": 1718,
    "status": "found",
    "job": 0
   },
@@ -137,7 +137,7 @@
    "named": "p { min-width: 110% }",
    "answers": 1,
    "tests": 305,
-   "ms": 1138,
+   "ms": 1319,
    "status": "found",
    "job": 0
   },
@@ -150,7 +150,7 @@
    "named": "#mainNav .navbar-brand img { visibility: hidden }",
    "answers": 1,
    "tests": 336,
-   "ms": 1341,
+   "ms": 1287,
    "status": "found",
    "job": 0
   },
@@ -163,7 +163,7 @@
    "named": "ol, ul, dl { display: none }",
    "answers": 1,
    "tests": 361,
-   "ms": 1297,
+   "ms": 1350,
    "status": "found",
    "job": 0
   },
@@ -176,7 +176,7 @@
    "named": "p { margin-right: -240px }",
    "answers": 1,
    "tests": 305,
-   "ms": 1206,
+   "ms": 1365,
    "status": "found",
    "job": 0
   },
@@ -189,7 +189,7 @@
    "named": "#portfolio .portfolio-item .portfolio-caption { padding-left: 460px }",
    "answers": 1,
    "tests": 318,
-   "ms": 1216,
+   "ms": 1289,
    "status": "found",
    "job": 0
   },
@@ -202,7 +202,7 @@
    "named": ".timeline > li .timeline-panel { width: 100% }",
    "answers": 2,
    "tests": 348,
-   "ms": 1390,
+   "ms": 1417,
    "status": "found",
    "job": 0
   },
@@ -215,7 +215,7 @@
    "named": ".timeline > li .timeline-panel { width: 100% }",
    "answers": 2,
    "tests": 351,
-   "ms": 1446,
+   "ms": 1427,
    "status": "found",
    "job": 0
   },
@@ -241,7 +241,7 @@
    "named": ".timeline .timeline-heading h4.subheading, .timeli { min-width: 640px }",
    "answers": 2,
    "tests": 353,
-   "ms": 1327,
+   "ms": 1364,
    "status": "found",
    "job": 0
   },
@@ -254,7 +254,7 @@
    "named": "textarea.form-control { opacity: 0 }",
    "answers": 1,
    "tests": 334,
-   "ms": 1313,
+   "ms": 1328,
    "status": "found",
    "job": 0
   },
@@ -267,7 +267,7 @@
    "named": ".btn:disabled, .btn.disabled, fieldset:disabled .b { width: 130vw }",
    "answers": 1,
    "tests": 360,
-   "ms": 1383,
+   "ms": 1431,
    "status": "found",
    "job": 0
   },
@@ -280,7 +280,7 @@
    "named": "section#contact { transform: scale(0) }",
    "answers": 1,
    "tests": 363,
-   "ms": 1448,
+   "ms": 1405,
    "status": "found",
    "job": 0
   },
@@ -293,7 +293,7 @@
    "named": "button, select { opacity: 0 }",
    "answers": 1,
    "tests": 332,
-   "ms": 1272,
+   "ms": 1321,
    "status": "found",
    "job": 0
   },
@@ -306,7 +306,7 @@
    "named": ".list-inline { min-width: 640px }",
    "answers": 1,
    "tests": 259,
-   "ms": 772,
+   "ms": 1095,
    "status": "found",
    "job": 1
   },
@@ -319,7 +319,7 @@
    "named": ".post-preview > .post-meta { left: -9999px }",
    "answers": 2,
    "tests": 280,
-   "ms": 879,
+   "ms": 1310,
    "status": "found",
    "job": 1
   },
@@ -332,7 +332,7 @@
    "named": "a { opacity: 0 }",
    "answers": 1,
    "tests": 267,
-   "ms": 758,
+   "ms": 983,
    "status": "found",
    "job": 1
   },
@@ -345,7 +345,7 @@
    "named": "header.masthead .page-heading, header.masthead .po { left: -9999px }",
    "answers": 2,
    "tests": 267,
-   "ms": 804,
+   "ms": 1029,
    "status": "found",
    "job": 1
   },
@@ -358,7 +358,7 @@
    "named": ".post-preview > .post-meta { overflow-y: auto }",
    "answers": 1,
    "tests": 272,
-   "ms": 799,
+   "ms": 1049,
    "status": "found",
    "job": 1
   },
@@ -371,7 +371,7 @@
    "named": ".mb-4 { overflow: hidden }",
    "answers": 2,
    "tests": 318,
-   "ms": 937,
+   "ms": 1173,
    "status": "found",
    "job": 1
   },
@@ -384,7 +384,7 @@
    "named": ".btn { opacity: 0 }",
    "answers": 1,
    "tests": 312,
-   "ms": 917,
+   "ms": 1050,
    "status": "found",
    "job": 1
   },
@@ -397,7 +397,7 @@
    "named": "h3, .h3 { visibility: hidden }",
    "answers": 1,
    "tests": 281,
-   "ms": 828,
+   "ms": 934,
    "status": "found",
    "job": 1
   },
@@ -410,7 +410,7 @@
    "named": ".post-preview > a > .post-subtitle { left: -9999px }",
    "answers": 2,
    "tests": 287,
-   "ms": 854,
+   "ms": 899,
    "status": "found",
    "job": 1
   },
@@ -423,7 +423,7 @@
    "named": ".border-top { width: 130vw }",
    "answers": 1,
    "tests": 256,
-   "ms": 769,
+   "ms": 877,
    "status": "found",
    "job": 1
   },
@@ -436,7 +436,7 @@
    "named": ".post-preview > a { visibility: hidden }",
    "answers": 1,
    "tests": 282,
-   "ms": 825,
+   "ms": 842,
    "status": "found",
    "job": 1
   },
@@ -449,7 +449,7 @@
    "named": ".d-flex { min-width: 640px }",
    "answers": 1,
    "tests": 310,
-   "ms": 896,
+   "ms": 1006,
    "status": "found",
    "job": 1
   },
@@ -462,7 +462,7 @@
    "named": ".row { padding-left: 460px }",
    "answers": 1,
    "tests": 272,
-   "ms": 821,
+   "ms": 936,
    "status": "found",
    "job": 1
   },
@@ -475,7 +475,7 @@
    "named": "header.masthead { transform: scale(0) }",
    "answers": 1,
    "tests": 264,
-   "ms": 788,
+   "ms": 839,
    "status": "found",
    "job": 1
   },
@@ -488,7 +488,7 @@
    "named": "small, .small { min-width: 640px }",
    "answers": 1,
    "tests": 250,
-   "ms": 753,
+   "ms": 746,
    "status": "found",
    "job": 1
   },
@@ -501,7 +501,7 @@
    "named": ".row { padding-left: 460px }",
    "answers": 1,
    "tests": 272,
-   "ms": 824,
+   "ms": 826,
    "status": "found",
    "job": 1
   },
@@ -514,7 +514,7 @@
    "named": "p { width: 820px }",
    "answers": 1,
    "tests": 268,
-   "ms": 836,
+   "ms": 820,
    "status": "found",
    "job": 1
   },
@@ -527,7 +527,7 @@
    "named": ".form-floating > label { visibility: hidden }",
    "answers": 1,
    "tests": 308,
-   "ms": 1045,
+   "ms": 1408,
    "status": "found",
    "job": 2
   },
@@ -540,7 +540,7 @@
    "named": ".page-section { width: 130vw }",
    "answers": 1,
    "tests": 328,
-   "ms": 1124,
+   "ms": 1574,
    "status": "found",
    "job": 2
   },
@@ -553,7 +553,7 @@
    "named": "button, select { visibility: hidden }",
    "answers": 1,
    "tests": 279,
-   "ms": 931,
+   "ms": 1090,
    "status": "found",
    "job": 2
   },
@@ -566,7 +566,7 @@
    "named": "hr.divider-light { padding-left: 460px }",
    "answers": 1,
    "tests": 328,
-   "ms": 1100,
+   "ms": 1448,
    "status": "found",
    "job": 2
   },
@@ -579,7 +579,7 @@
    "named": ".align-self-end { overflow-x: hidden }",
    "answers": 1,
    "tests": 266,
-   "ms": 902,
+   "ms": 1098,
    "status": "found",
    "job": 2
   },
@@ -592,7 +592,7 @@
    "named": ".btn-xl { transform: scale(0) }",
    "answers": 2,
    "tests": 390,
-   "ms": 1391,
+   "ms": 1586,
    "status": "found",
    "job": 2
   },
@@ -605,7 +605,7 @@
    "named": "h3, .h3 { min-width: 640px }",
    "answers": 1,
    "tests": 272,
-   "ms": 954,
+   "ms": 989,
    "status": "found",
    "job": 2
   },
@@ -618,7 +618,7 @@
    "named": "h1, .h1 { opacity: 0 }",
    "answers": 1,
    "tests": 265,
-   "ms": 944,
+   "ms": 937,
    "status": "found",
    "job": 2
   },
@@ -631,7 +631,7 @@
    "named": ".text-white { min-width: 110% }",
    "answers": 1,
    "tests": 295,
-   "ms": 1010,
+   "ms": 1094,
    "status": "found",
    "job": 2
   },
@@ -644,7 +644,7 @@
    "named": "#portfolio .container-fluid, #portfolio .container { opacity: 0 }",
    "answers": 1,
    "tests": 258,
-   "ms": 884,
+   "ms": 1016,
    "status": "found",
    "job": 2
   },
@@ -657,7 +657,7 @@
    "named": ".d-grid { visibility: hidden }",
    "answers": 1,
    "tests": 320,
-   "ms": 1088,
+   "ms": 1167,
    "status": "found",
    "job": 2
   },
@@ -670,7 +670,7 @@
    "named": ".mt-0 { width: 130vw }",
    "answers": 1,
    "tests": 329,
-   "ms": 1156,
+   "ms": 1198,
    "status": "found",
    "job": 2
   },
@@ -683,7 +683,7 @@
    "named": "small, .small { width: 130vw }",
    "answers": 1,
    "tests": 225,
-   "ms": 819,
+   "ms": 808,
    "status": "found",
    "job": 2
   },
@@ -696,7 +696,20 @@
    "named": ".g-4, .gx-4 { width: 130vw }",
    "answers": 1,
    "tests": 346,
-   "ms": 1258,
+   "ms": 1222,
+   "status": "found",
+   "job": 2
+  },
+  {
+   "page": "startbootstrap-creative",
+   "type": "sticky",
+   "decls": 4977,
+   "planted": ".h-100 { overflow-y: auto }",
+   "rank": 1,
+   "named": ".h-100 { overflow-y: auto }",
+   "answers": 1,
+   "tests": 302,
+   "ms": 1058,
    "status": "found",
    "job": 2
   },
@@ -709,7 +722,7 @@
    "named": ".text-center { opacity: 0 }",
    "answers": 1,
    "tests": 266,
-   "ms": 998,
+   "ms": 946,
    "status": "found",
    "job": 2
   },
@@ -722,20 +735,7 @@
    "named": ".btn:disabled, .btn.disabled, fieldset:disabled .b { display: none }",
    "answers": 1,
    "tests": 323,
-   "ms": 1092,
-   "status": "found",
-   "job": 2
-  },
-  {
-   "page": "startbootstrap-creative",
-   "type": "scroll",
-   "decls": 4977,
-   "planted": ".mb-3 { width: 130vw }",
-   "rank": 1,
-   "named": ".mb-3 { width: 130vw }",
-   "answers": 1,
-   "tests": 299,
-   "ms": 1071,
+   "ms": 1120,
    "status": "found",
    "job": 2
   },
@@ -748,7 +748,7 @@
    "named": "button:not(:disabled), [type=button]:not(:disabled { display: none }",
    "answers": 1,
    "tests": 302,
-   "ms": 999,
+   "ms": 1448,
    "status": "found",
    "job": 3
   },
@@ -761,7 +761,7 @@
    "named": ".mt-4 { overflow-y: hidden }",
    "answers": 1,
    "tests": 337,
-   "ms": 1126,
+   "ms": 1564,
    "status": "found",
    "job": 3
   },
@@ -774,7 +774,7 @@
    "named": ".footer { min-width: 110% }",
    "answers": 1,
    "tests": 351,
-   "ms": 1160,
+   "ms": 1500,
    "status": "found",
    "job": 3
   },
@@ -787,7 +787,7 @@
    "named": ".py-4 { margin-right: -240px }",
    "answers": 1,
    "tests": 253,
-   "ms": 884,
+   "ms": 1063,
    "status": "found",
    "job": 3
   },
@@ -800,7 +800,7 @@
    "named": ".me-auto { letter-spacing: 60px }",
    "answers": 1,
    "tests": 290,
-   "ms": 963,
+   "ms": 1113,
    "status": "found",
    "job": 3
   },
@@ -813,7 +813,7 @@
    "named": ".form-floating > .form-control, .form-floating > . { min-width: 110% }",
    "answers": 2,
    "tests": 431,
-   "ms": 1469,
+   "ms": 1567,
    "status": "found",
    "job": 3
   },
@@ -826,7 +826,7 @@
    "named": ".mt-4 { overflow-y: hidden }",
    "answers": 1,
    "tests": 337,
-   "ms": 1140,
+   "ms": 1212,
    "status": "found",
    "job": 3
   },
@@ -839,7 +839,7 @@
    "named": ".row { margin-left: 300px }",
    "answers": 1,
    "tests": 298,
-   "ms": 1042,
+   "ms": 1039,
    "status": "found",
    "job": 3
   },
@@ -852,7 +852,7 @@
    "named": "a { width: 820px }",
    "answers": 2,
    "tests": 393,
-   "ms": 1324,
+   "ms": 1414,
    "status": "found",
    "job": 3
   },
@@ -865,7 +865,7 @@
    "named": ".page-section { overflow-y: auto }",
    "answers": 1,
    "tests": 276,
-   "ms": 959,
+   "ms": 942,
    "status": "found",
    "job": 3
   },
@@ -878,7 +878,7 @@
    "named": ".masthead .masthead-heading { font-size: 2.75rem }",
    "answers": 4,
    "tests": 311,
-   "ms": 1104,
+   "ms": 1152,
    "status": "found",
    "job": 3
   },
@@ -891,7 +891,7 @@
    "named": ".divider-custom .divider-custom-line { left: -9999px }",
    "answers": 2,
    "tests": 279,
-   "ms": 968,
+   "ms": 933,
    "status": "found",
    "job": 3
   },
@@ -904,7 +904,7 @@
    "named": ".d-flex { overflow-x: hidden }",
    "answers": 1,
    "tests": 278,
-   "ms": 973,
+   "ms": 1017,
    "status": "found",
    "job": 3
   },
@@ -917,7 +917,7 @@
    "named": ".container, .container-fluid, .container-xxl, .con { white-space: nowrap }",
    "answers": 1,
    "tests": 293,
-   "ms": 1004,
+   "ms": 998,
    "status": "found",
    "job": 3
   },
@@ -930,7 +930,7 @@
    "named": ".me-auto { overflow-y: hidden }",
    "answers": 1,
    "tests": 291,
-   "ms": 1005,
+   "ms": 1010,
    "status": "found",
    "job": 3
   },
@@ -943,7 +943,7 @@
    "named": ".masthead .masthead-subheading { min-width: 110% }",
    "answers": 2,
    "tests": 279,
-   "ms": 985,
+   "ms": 978,
    "status": "found",
    "job": 3
   },
@@ -956,7 +956,7 @@
    "named": "h2, .h2 { letter-spacing: 60px }",
    "answers": 1,
    "tests": 277,
-   "ms": 922,
+   "ms": 971,
    "status": "found",
    "job": 3
   },
@@ -969,7 +969,7 @@
    "named": ".masthead h1, .masthead .h1 { visibility: hidden }",
    "answers": 1,
    "tests": 339,
-   "ms": 1108,
+   "ms": 1549,
    "status": "found",
    "job": 4
   },
@@ -982,7 +982,7 @@
    "named": ".m-0 { width: 130vw }",
    "answers": 1,
    "tests": 321,
-   "ms": 1044,
+   "ms": 1443,
    "status": "found",
    "job": 4
   },
@@ -995,7 +995,7 @@
    "named": ".about-section { opacity: 0 }",
    "answers": 1,
    "tests": 271,
-   "ms": 883,
+   "ms": 1118,
    "status": "found",
    "job": 4
   },
@@ -1008,7 +1008,7 @@
    "named": ".contact-section .social { opacity: 0 }",
    "answers": 1,
    "tests": 248,
-   "ms": 818,
+   "ms": 1096,
    "status": "found",
    "job": 4
   },
@@ -1021,7 +1021,7 @@
    "named": ".projects-section .featured-text { padding-left: 460px }",
    "answers": 1,
    "tests": 278,
-   "ms": 909,
+   "ms": 1151,
    "status": "found",
    "job": 4
   },
@@ -1034,7 +1034,7 @@
    "named": ".my-auto { white-space: nowrap }",
    "answers": 1,
    "tests": 276,
-   "ms": 885,
+   "ms": 977,
    "status": "found",
    "job": 4
   },
@@ -1047,7 +1047,7 @@
    "named": ".text-white-50 { display: none }",
    "answers": 1,
    "tests": 335,
-   "ms": 1114,
+   "ms": 1267,
    "status": "found",
    "job": 4
   },
@@ -1060,7 +1060,7 @@
    "named": "p { opacity: 0 }",
    "answers": 1,
    "tests": 275,
-   "ms": 933,
+   "ms": 942,
    "status": "found",
    "job": 4
   },
@@ -1073,7 +1073,7 @@
    "named": ".mb-5 { overflow: hidden }",
    "answers": 2,
    "tests": 283,
-   "ms": 937,
+   "ms": 1118,
    "status": "found",
    "job": 4
   },
@@ -1086,7 +1086,7 @@
    "named": ".text-uppercase { opacity: 0 }",
    "answers": 1,
    "tests": 321,
-   "ms": 1115,
+   "ms": 1171,
    "status": "found",
    "job": 4
   },
@@ -1099,7 +1099,7 @@
    "named": ".signup-section .form-signup input { width: 820px }",
    "answers": 1,
    "tests": 314,
-   "ms": 1050,
+   "ms": 1129,
    "status": "found",
    "job": 4
   },
@@ -1112,7 +1112,7 @@
    "named": "button:not(:disabled), [type=button]:not(:disabled { transform: scale(0) }",
    "answers": 1,
    "tests": 349,
-   "ms": 1214,
+   "ms": 1149,
    "status": "found",
    "job": 4
   },
@@ -1125,7 +1125,7 @@
    "named": ".navbar-brand { opacity: 0 }",
    "answers": 1,
    "tests": 291,
-   "ms": 993,
+   "ms": 961,
    "status": "found",
    "job": 4
   },
@@ -1137,8 +1137,8 @@
    "rank": 1,
    "named": ".g-4, .gx-4 { overflow: hidden }",
    "answers": 1,
-   "tests": 255,
-   "ms": 899,
+   "tests": 266,
+   "ms": 942,
    "status": "found",
    "job": 4
   },
@@ -1151,7 +1151,7 @@
    "named": ".contact-section .social a { visibility: hidden }",
    "answers": 1,
    "tests": 248,
-   "ms": 861,
+   "ms": 854,
    "status": "found",
    "job": 4
   },
@@ -1164,7 +1164,7 @@
    "named": "small, .small { overflow-y: auto }",
    "answers": 1,
    "tests": 323,
-   "ms": 1130,
+   "ms": 1091,
    "status": "found",
    "job": 4
   },
@@ -1177,7 +1177,7 @@
    "named": ".container, .container-fluid, .container-xxl, .con { opacity: 0 }",
    "answers": 1,
    "tests": 354,
-   "ms": 1184,
+   "ms": 1187,
    "status": "found",
    "job": 4
   },
@@ -1190,7 +1190,7 @@
    "named": ".mb-3 { max-height: 0 }",
    "answers": 1,
    "tests": 259,
-   "ms": 841,
+   "ms": 1203,
    "status": "found",
    "job": 5
   },
@@ -1203,7 +1203,7 @@
    "named": ".row { overflow: hidden }",
    "answers": 1,
    "tests": 310,
-   "ms": 1011,
+   "ms": 1502,
    "status": "found",
    "job": 5
   },
@@ -1216,7 +1216,7 @@
    "named": ".features-icons .features-icons-item { min-width: 640px }",
    "answers": 1,
    "tests": 258,
-   "ms": 851,
+   "ms": 1071,
    "status": "found",
    "job": 5
   },
@@ -1229,7 +1229,7 @@
    "named": ".testimonials .testimonial-item { opacity: 0 }",
    "answers": 1,
    "tests": 258,
-   "ms": 830,
+   "ms": 1011,
    "status": "found",
    "job": 5
   },
@@ -1242,7 +1242,7 @@
    "named": ".d-flex { position: absolute }",
    "answers": 1,
    "tests": 247,
-   "ms": 797,
+   "ms": 1071,
    "status": "found",
    "job": 5
   },
@@ -1255,7 +1255,7 @@
    "named": "p { padding-left: 460px }",
    "answers": 1,
    "tests": 251,
-   "ms": 823,
+   "ms": 1004,
    "status": "found",
    "job": 5
   },
@@ -1268,7 +1268,7 @@
    "named": ".navbar > .container, .navbar > .container-fluid,  { margin-left: 300px }",
    "answers": 1,
    "tests": 326,
-   "ms": 1021,
+   "ms": 1119,
    "status": "found",
    "job": 5
   },
@@ -1281,7 +1281,7 @@
    "named": ".call-to-action { width: 130vw }",
    "answers": 1,
    "tests": 363,
-   "ms": 1188,
+   "ms": 1255,
    "status": "found",
    "job": 5
   },
@@ -1294,7 +1294,7 @@
    "named": "button, [type=button], [type=reset], [type=submit] { left: -9999px }",
    "answers": 2,
    "tests": 329,
-   "ms": 1062,
+   "ms": 1181,
    "status": "found",
    "job": 5
   },
@@ -1307,7 +1307,7 @@
    "named": ".testimonials { transform: scale(0) }",
    "answers": 1,
    "tests": 258,
-   "ms": 820,
+   "ms": 1061,
    "status": "found",
    "job": 5
   },
@@ -1320,7 +1320,7 @@
    "named": ".mb-2 { transform: scale(0) }",
    "answers": 1,
    "tests": 259,
-   "ms": 851,
+   "ms": 897,
    "status": "found",
    "job": 5
   },
@@ -1333,7 +1333,7 @@
    "named": "button, [type=button], [type=reset], [type=submit] { margin-left: 300px }",
    "answers": 3,
    "tests": 365,
-   "ms": 1209,
+   "ms": 1356,
    "status": "found",
    "job": 5
   },
@@ -1359,7 +1359,7 @@
    "named": "h5, .h5 { transform: scale(0) }",
    "answers": 1,
    "tests": 257,
-   "ms": 901,
+   "ms": 852,
    "status": "found",
    "job": 5
   },
@@ -1372,7 +1372,7 @@
    "named": ".btn { visibility: hidden }",
    "answers": 1,
    "tests": 297,
-   "ms": 956,
+   "ms": 980,
    "status": "found",
    "job": 5
   },
@@ -1385,7 +1385,7 @@
    "named": ".g-0, .gy-0 { padding-left: 460px }",
    "answers": 1,
    "tests": 251,
-   "ms": 873,
+   "ms": 848,
    "status": "found",
    "job": 5
   },
@@ -1398,7 +1398,7 @@
    "named": ".btn-lg, .btn-group-lg > .btn { margin-right: -240px }",
    "answers": 4,
    "tests": 365,
-   "ms": 1324,
+   "ms": 1322,
    "status": "found",
    "job": 5
   },
@@ -1411,7 +1411,7 @@
    "named": ".rounded-pill { visibility: hidden }",
    "answers": 1,
    "tests": 335,
-   "ms": 1183,
+   "ms": 1470,
    "status": "found",
    "job": 6
   },
@@ -1424,7 +1424,7 @@
    "named": "h3, .h3 { letter-spacing: 60px }",
    "answers": 1,
    "tests": 298,
-   "ms": 1043,
+   "ms": 1427,
    "status": "found",
    "job": 6
   },
@@ -1437,7 +1437,20 @@
    "named": ".font-alt { width: 130vw }",
    "answers": 1,
    "tests": 302,
-   "ms": 1034,
+   "ms": 1190,
+   "status": "found",
+   "job": 6
+  },
+  {
+   "page": "startbootstrap-new-age",
+   "type": "sticky",
+   "decls": 5052,
+   "planted": ".mb-5 { overflow-x: hidden }",
+   "rank": 1,
+   "named": ".mb-5 { overflow-x: hidden }",
+   "answers": 1,
+   "tests": 289,
+   "ms": 1089,
    "status": "found",
    "job": 6
   },
@@ -1450,7 +1463,7 @@
    "named": "h2, .h2 { visibility: hidden }",
    "answers": 1,
    "tests": 270,
-   "ms": 941,
+   "ms": 1003,
    "status": "found",
    "job": 6
   },
@@ -1463,7 +1476,7 @@
    "named": ".mb-5 { opacity: 0 }",
    "answers": 1,
    "tests": 301,
-   "ms": 1032,
+   "ms": 1159,
    "status": "found",
    "job": 6
   },
@@ -1476,7 +1489,7 @@
    "named": ".img-fluid { max-height: 0 }",
    "answers": 1,
    "tests": 287,
-   "ms": 1008,
+   "ms": 1151,
    "status": "found",
    "job": 6
   },
@@ -1489,7 +1502,7 @@
    "named": "section.cta { transform: scale(0) }",
    "answers": 1,
    "tests": 337,
-   "ms": 1179,
+   "ms": 1209,
    "status": "found",
    "job": 6
   },
@@ -1502,7 +1515,7 @@
    "named": "#mainNav .navbar-brand { display: none }",
    "answers": 1,
    "tests": 306,
-   "ms": 1119,
+   "ms": 1073,
    "status": "found",
    "job": 6
   },
@@ -1515,7 +1528,7 @@
    "named": ".py-3 { left: -9999px }",
    "answers": 2,
    "tests": 339,
-   "ms": 1219,
+   "ms": 1274,
    "status": "found",
    "job": 6
   },
@@ -1528,7 +1541,7 @@
    "named": ".mb-4 { opacity: 0 }",
    "answers": 1,
    "tests": 335,
-   "ms": 1195,
+   "ms": 1174,
    "status": "found",
    "job": 6
   },
@@ -1541,7 +1554,7 @@
    "named": ".text-white-50 { width: 820px }",
    "answers": 1,
    "tests": 268,
-   "ms": 976,
+   "ms": 992,
    "status": "found",
    "job": 6
   },
@@ -1554,7 +1567,7 @@
    "named": ".text-white { transform: scale(0) }",
    "answers": 1,
    "tests": 271,
-   "ms": 967,
+   "ms": 959,
    "status": "found",
    "job": 6
   },
@@ -1567,7 +1580,7 @@
    "named": "aside, section { visibility: hidden }",
    "answers": 1,
    "tests": 301,
-   "ms": 1082,
+   "ms": 1069,
    "status": "found",
    "job": 6
   },
@@ -1580,7 +1593,7 @@
    "named": ".mb-0 { visibility: hidden }",
    "answers": 1,
    "tests": 301,
-   "ms": 1047,
+   "ms": 1059,
    "status": "found",
    "job": 6
   },
@@ -1593,7 +1606,7 @@
    "named": ".container, .container-fluid, .container-xxl, .con { overflow-y: auto }",
    "answers": 1,
    "tests": 337,
-   "ms": 1213,
+   "ms": 1181,
    "status": "found",
    "job": 6
   },
@@ -1606,20 +1619,7 @@
    "named": ".display-4 { display: none }",
    "answers": 1,
    "tests": 303,
-   "ms": 1118,
-   "status": "found",
-   "job": 6
-  },
-  {
-   "page": "startbootstrap-new-age",
-   "type": "scroll",
-   "decls": 5052,
-   "planted": "h3, .h3 { width: 130vw }",
-   "rank": 1,
-   "named": "h3, .h3 { width: 130vw }",
-   "answers": 1,
-   "tests": 298,
-   "ms": 1069,
+   "ms": 1065,
    "status": "found",
    "job": 6
   },
@@ -1632,7 +1632,7 @@
    "named": "h2, .h2 { width: 820px }",
    "answers": 1,
    "tests": 239,
-   "ms": 757,
+   "ms": 1024,
    "status": "found",
    "job": 7
   },
@@ -1645,7 +1645,7 @@
    "named": ".mb-0 { white-space: nowrap }",
    "answers": 1,
    "tests": 241,
-   "ms": 782,
+   "ms": 1153,
    "status": "found",
    "job": 7
   },
@@ -1658,7 +1658,7 @@
    "named": "section.resume-section .resume-section-content { overflow-x: hidden }",
    "answers": 1,
    "tests": 250,
-   "ms": 781,
+   "ms": 1065,
    "status": "found",
    "job": 7
   },
@@ -1671,7 +1671,7 @@
    "named": ".d-flex { transform: scale(0) }",
    "answers": 1,
    "tests": 252,
-   "ms": 789,
+   "ms": 984,
    "status": "found",
    "job": 7
   },
@@ -1684,7 +1684,7 @@
    "named": ".list-inline { display: none }",
    "answers": 1,
    "tests": 251,
-   "ms": 732,
+   "ms": 1025,
    "status": "found",
    "job": 7
   },
@@ -1697,7 +1697,7 @@
    "named": ".social-icons .social-icon { padding-left: 460px }",
    "answers": 1,
    "tests": 268,
-   "ms": 858,
+   "ms": 1043,
    "status": "found",
    "job": 7
   },
@@ -1710,7 +1710,7 @@
    "named": ".flex-shrink-0 { margin-right: -240px }",
    "answers": 1,
    "tests": 245,
-   "ms": 742,
+   "ms": 827,
    "status": "found",
    "job": 7
   },
@@ -1723,7 +1723,7 @@
    "named": "button, select { transform: scale(0) }",
    "answers": 1,
    "tests": 264,
-   "ms": 858,
+   "ms": 921,
    "status": "found",
    "job": 7
   },
@@ -1736,7 +1736,7 @@
    "named": ".justify-content-between { min-width: 640px }",
    "answers": 1,
    "tests": 255,
-   "ms": 795,
+   "ms": 835,
    "status": "found",
    "job": 7
   },
@@ -1749,7 +1749,7 @@
    "named": "h1, .h1 { width: 130vw }",
    "answers": 1,
    "tests": 251,
-   "ms": 804,
+   "ms": 796,
    "status": "found",
    "job": 7
   },
@@ -1762,7 +1762,7 @@
    "named": ".p-0 { margin-left: 300px }",
    "answers": 2,
    "tests": 305,
-   "ms": 981,
+   "ms": 1052,
    "status": "found",
    "job": 7
   },
@@ -1775,7 +1775,7 @@
    "named": ".p-0 { white-space: nowrap }",
    "answers": 1,
    "tests": 253,
-   "ms": 819,
+   "ms": 845,
    "status": "found",
    "job": 7
   },
@@ -1788,7 +1788,7 @@
    "named": ".subheading { opacity: 0 }",
    "answers": 1,
    "tests": 255,
-   "ms": 814,
+   "ms": 993,
    "status": "found",
    "job": 7
   },
@@ -1801,7 +1801,7 @@
    "named": ".subheading { margin-right: -240px }",
    "answers": 1,
    "tests": 255,
-   "ms": 853,
+   "ms": 809,
    "status": "found",
    "job": 7
   },
@@ -1814,7 +1814,7 @@
    "named": ".mb-5 { white-space: nowrap }",
    "answers": 1,
    "tests": 252,
-   "ms": 845,
+   "ms": 835,
    "status": "found",
    "job": 7
   },
@@ -1827,7 +1827,7 @@
    "named": ".mb-3 { min-width: 110% }",
    "answers": 1,
    "tests": 253,
-   "ms": 812,
+   "ms": 767,
    "status": "found",
    "job": 7
   },
@@ -1840,7 +1840,7 @@
    "named": ".mb-5 { white-space: nowrap }",
    "answers": 1,
    "tests": 252,
-   "ms": 865,
+   "ms": 798,
    "status": "found",
    "job": 7
   },
@@ -1853,7 +1853,7 @@
    "named": ".bg-light { visibility: hidden }",
    "answers": 1,
    "tests": 314,
-   "ms": 1160,
+   "ms": 1126,
    "status": "found",
    "job": 8
   },
@@ -1866,7 +1866,20 @@
    "named": ".content-section { transform: scale(0) }",
    "answers": 1,
    "tests": 312,
-   "ms": 1130,
+   "ms": 1135,
+   "status": "found",
+   "job": 8
+  },
+  {
+   "page": "startbootstrap-stylish-portfolio",
+   "type": "sticky",
+   "decls": 5055,
+   "planted": ".masthead { overflow-y: auto }",
+   "rank": 1,
+   "named": ".masthead { overflow-y: auto }",
+   "answers": 2,
+   "tests": 285,
+   "ms": 1043,
    "status": "found",
    "job": 8
   },
@@ -1879,7 +1892,7 @@
    "named": ".portfolio-item .caption .caption-content p { opacity: 0 }",
    "answers": 1,
    "tests": 324,
-   "ms": 1141,
+   "ms": 1189,
    "status": "found",
    "job": 8
   },
@@ -1892,7 +1905,7 @@
    "named": ".d-flex { transform: scale(0) }",
    "answers": 1,
    "tests": 296,
-   "ms": 1054,
+   "ms": 1015,
    "status": "found",
    "job": 8
   },
@@ -1905,7 +1918,7 @@
    "named": ".mb-5 { opacity: 0 }",
    "answers": 1,
    "tests": 251,
-   "ms": 898,
+   "ms": 904,
    "status": "found",
    "job": 8
   },
@@ -1918,7 +1931,7 @@
    "named": ".text-secondary { visibility: hidden }",
    "answers": 1,
    "tests": 251,
-   "ms": 835,
+   "ms": 843,
    "status": "found",
    "job": 8
   },
@@ -1931,7 +1944,7 @@
    "named": ".content-section-heading h3, .content-section-head { text-transform: uppercase }",
    "answers": 2,
    "tests": 252,
-   "ms": 878,
+   "ms": 885,
    "status": "found",
    "job": 8
   },
@@ -1944,7 +1957,7 @@
    "named": ".rounded-circle { visibility: hidden }",
    "answers": 1,
    "tests": 260,
-   "ms": 901,
+   "ms": 845,
    "status": "found",
    "job": 8
   },
@@ -1957,7 +1970,7 @@
    "named": ".btn-primary { width: 130vw }",
    "answers": 2,
    "tests": 373,
-   "ms": 1337,
+   "ms": 1278,
    "status": "found",
    "job": 8
   },
@@ -1970,7 +1983,7 @@
    "named": "h1, .h1 { transform: scale(0) }",
    "answers": 1,
    "tests": 295,
-   "ms": 1020,
+   "ms": 1040,
    "status": "found",
    "job": 8
   },
@@ -1983,7 +1996,7 @@
    "named": ".callout { margin-right: -240px }",
    "answers": 1,
    "tests": 297,
-   "ms": 996,
+   "ms": 1016,
    "status": "found",
    "job": 8
   },
@@ -1996,7 +2009,7 @@
    "named": "footer.footer { transform: scale(0) }",
    "answers": 1,
    "tests": 242,
-   "ms": 840,
+   "ms": 798,
    "status": "found",
    "job": 8
   },
@@ -2009,7 +2022,7 @@
    "named": ".map { min-width: 640px }",
    "answers": 1,
    "tests": 211,
-   "ms": 734,
+   "ms": 732,
    "status": "found",
    "job": 8
   },
@@ -2022,7 +2035,7 @@
    "named": ".list-inline-item { overflow-y: hidden }",
    "answers": 1,
    "tests": 255,
-   "ms": 864,
+   "ms": 865,
    "status": "found",
    "job": 8
   },
@@ -2035,7 +2048,7 @@
    "named": ".mb-1 { display: none }",
    "answers": 1,
    "tests": 297,
-   "ms": 988,
+   "ms": 960,
    "status": "found",
    "job": 8
   },
@@ -2048,20 +2061,7 @@
    "named": ".img-fluid { position: absolute }",
    "answers": 1,
    "tests": 282,
-   "ms": 941,
-   "status": "found",
-   "job": 8
-  },
-  {
-   "page": "startbootstrap-stylish-portfolio",
-   "type": "missing",
-   "decls": 5055,
-   "planted": ".container, .container-fluid, .container-xxl, .container-xl, { opacity: 0 }",
-   "rank": 1,
-   "named": ".container, .container-fluid, .container-xxl, .con { opacity: 0 }",
-   "answers": 1,
-   "tests": 242,
-   "ms": 831,
+   "ms": 940,
    "status": "found",
    "job": 8
   },
@@ -2074,7 +2074,7 @@
    "named": "textarea.form-control { transform: scale(0) }",
    "answers": 1,
    "tests": 334,
-   "ms": 1336,
+   "ms": 1322,
    "status": "found",
    "job": 9
   },
@@ -2087,7 +2087,7 @@
    "named": "#portfolio .portfolio-item .portfolio-link { overflow: hidden }",
    "answers": 3,
    "tests": 335,
-   "ms": 1347,
+   "ms": 1396,
    "status": "found",
    "job": 9
   },
@@ -2100,7 +2100,7 @@
    "named": ".mb-4 { left: -9999px }",
    "answers": 2,
    "tests": 330,
-   "ms": 1321,
+   "ms": 1366,
    "status": "found",
    "job": 9
   },
@@ -2113,7 +2113,7 @@
    "named": ".timeline > li .timeline-panel { display: none }",
    "answers": 1,
    "tests": 352,
-   "ms": 1370,
+   "ms": 1392,
    "status": "found",
    "job": 9
   },
@@ -2126,7 +2126,7 @@
    "named": ".container, .container-fluid, .container-xxl, .con { overflow: hidden }",
    "answers": 1,
    "tests": 358,
-   "ms": 1443,
+   "ms": 1453,
    "status": "found",
    "job": 9
   },
@@ -2139,7 +2139,7 @@
    "named": ".text-decoration-none { margin-right: -240px }",
    "answers": 3,
    "tests": 345,
-   "ms": 1383,
+   "ms": 1392,
    "status": "found",
    "job": 9
   },
@@ -2152,7 +2152,7 @@
    "named": "header.masthead .masthead-subheading { min-width: 640px }",
    "answers": 1,
    "tests": 358,
-   "ms": 1387,
+   "ms": 1364,
    "status": "found",
    "job": 9
   },
@@ -2165,7 +2165,7 @@
    "named": ".mb-5 { visibility: hidden }",
    "answers": 1,
    "tests": 335,
-   "ms": 1308,
+   "ms": 1288,
    "status": "found",
    "job": 9
   },
@@ -2178,7 +2178,7 @@
    "named": ".team-member h4, .team-member .h4 { margin-left: 300px }",
    "answers": 4,
    "tests": 442,
-   "ms": 1806,
+   "ms": 1778,
    "status": "found",
    "job": 9
   },
@@ -2191,7 +2191,7 @@
    "named": "#portfolio .portfolio-item .portfolio-caption .por { margin-right: -240px }",
    "answers": 2,
    "tests": 317,
-   "ms": 1262,
+   "ms": 1231,
    "status": "found",
    "job": 9
   },
@@ -2204,7 +2204,7 @@
    "named": ".text-center { padding-left: 460px }",
    "answers": 1,
    "tests": 360,
-   "ms": 1345,
+   "ms": 1361,
    "status": "found",
    "job": 9
   },
@@ -2217,7 +2217,7 @@
    "named": "input, button, select, optgroup, textarea { margin-right: -240px }",
    "answers": 2,
    "tests": 414,
-   "ms": 1664,
+   "ms": 1661,
    "status": "found",
    "job": 9
   },
@@ -2230,7 +2230,7 @@
    "named": ".align-items-stretch { padding-left: 460px }",
    "answers": 1,
    "tests": 330,
-   "ms": 1279,
+   "ms": 1290,
    "status": "found",
    "job": 9
   },
@@ -2243,7 +2243,7 @@
    "named": ".align-items-stretch { width: 130vw }",
    "answers": 1,
    "tests": 336,
-   "ms": 1313,
+   "ms": 1259,
    "status": "found",
    "job": 9
   },
@@ -2256,7 +2256,7 @@
    "named": "section#contact { opacity: 0 }",
    "answers": 1,
    "tests": 300,
-   "ms": 1141,
+   "ms": 1209,
    "status": "found",
    "job": 9
   },
@@ -2269,7 +2269,7 @@
    "named": ".py-4 { margin-right: -240px }",
    "answers": 1,
    "tests": 368,
-   "ms": 1290,
+   "ms": 1303,
    "status": "found",
    "job": 9
   },
@@ -2282,7 +2282,7 @@
    "named": ".timeline > li .timeline-image { padding-left: 460px }",
    "answers": 1,
    "tests": 350,
-   "ms": 1216,
+   "ms": 1206,
    "status": "found",
    "job": 9
   },
@@ -2295,7 +2295,7 @@
    "named": ".px-4 { display: none }",
    "answers": 1,
    "tests": 260,
-   "ms": 704,
+   "ms": 718,
    "status": "found",
    "job": 10
   },
@@ -2308,7 +2308,7 @@
    "named": ".px-4 { transform: scale(0) }",
    "answers": 1,
    "tests": 268,
-   "ms": 879,
+   "ms": 873,
    "status": "found",
    "job": 10
   },
@@ -2321,7 +2321,7 @@
    "named": ".post-preview > a > .post-subtitle { padding-left: 460px }",
    "answers": 1,
    "tests": 282,
-   "ms": 842,
+   "ms": 866,
    "status": "found",
    "job": 10
   },
@@ -2334,7 +2334,7 @@
    "named": "footer { min-width: 640px }",
    "answers": 1,
    "tests": 257,
-   "ms": 764,
+   "ms": 761,
    "status": "found",
    "job": 10
   },
@@ -2347,7 +2347,7 @@
    "named": ".container, .container-fluid, .container-xxl, .con { flex: 0 0 700px }",
    "answers": 2,
    "tests": 332,
-   "ms": 1020,
+   "ms": 994,
    "status": "found",
    "job": 10
   },
@@ -2360,7 +2360,7 @@
    "named": "header.masthead .page-heading, header.masthead .si { min-width: 110% }",
    "answers": 3,
    "tests": 279,
-   "ms": 854,
+   "ms": 874,
    "status": "found",
    "job": 10
   },
@@ -2373,7 +2373,7 @@
    "named": "p a { visibility: hidden }",
    "answers": 1,
    "tests": 269,
-   "ms": 781,
+   "ms": 796,
    "status": "found",
    "job": 10
   },
@@ -2386,7 +2386,7 @@
    "named": ".px-4 { white-space: nowrap }",
    "answers": 1,
    "tests": 279,
-   "ms": 858,
+   "ms": 845,
    "status": "found",
    "job": 10
   },
@@ -2399,7 +2399,7 @@
    "named": ".navbar-toggler { display: none }",
    "answers": 1,
    "tests": 271,
-   "ms": 815,
+   "ms": 804,
    "status": "found",
    "job": 10
   },
@@ -2412,7 +2412,7 @@
    "named": ".row > * { visibility: hidden }",
    "answers": 1,
    "tests": 259,
-   "ms": 772,
+   "ms": 775,
    "status": "found",
    "job": 10
   },
@@ -2425,7 +2425,7 @@
    "named": "button, [type=button], [type=reset], [type=submit] { flex: 0 0 700px }",
    "answers": 2,
    "tests": 313,
-   "ms": 965,
+   "ms": 970,
    "status": "found",
    "job": 10
   },
@@ -2438,7 +2438,7 @@
    "named": "h6, .h6, h5, .h5, h4, .h4, h3, .h3, h2, .h2, h1, . { opacity: 0 }",
    "answers": 1,
    "tests": 277,
-   "ms": 842,
+   "ms": 819,
    "status": "found",
    "job": 10
   },
@@ -2451,7 +2451,7 @@
    "named": ".d-flex { left: -9999px }",
    "answers": 2,
    "tests": 318,
-   "ms": 943,
+   "ms": 990,
    "status": "found",
    "job": 10
   },
@@ -2464,7 +2464,7 @@
    "named": "header.masthead { letter-spacing: 60px }",
    "answers": 1,
    "tests": 264,
-   "ms": 807,
+   "ms": 806,
    "status": "found",
    "job": 10
   },
@@ -2477,7 +2477,7 @@
    "named": ".my-4 { width: 820px }",
    "answers": 1,
    "tests": 252,
-   "ms": 776,
+   "ms": 737,
    "status": "found",
    "job": 10
   },
@@ -2490,7 +2490,7 @@
    "named": "header.masthead { transform: scale(0) }",
    "answers": 1,
    "tests": 264,
-   "ms": 754,
+   "ms": 805,
    "status": "found",
    "job": 10
   },
@@ -2503,7 +2503,7 @@
    "named": ".position-relative { width: 820px }",
    "answers": 1,
    "tests": 259,
-   "ms": 739,
+   "ms": 753,
    "status": "found",
    "job": 10
   },
@@ -2516,7 +2516,7 @@
    "named": ".d-grid { display: grid }",
    "answers": 2,
    "tests": 345,
-   "ms": 1221,
+   "ms": 1181,
    "status": "found",
    "job": 11
   },
@@ -2529,7 +2529,7 @@
    "named": ".btn-xl { width: 130vw }",
    "answers": 1,
    "tests": 378,
-   "ms": 1285,
+   "ms": 1297,
    "status": "found",
    "job": 11
   },
@@ -2542,7 +2542,7 @@
    "named": "header.masthead { margin-left: 300px }",
    "answers": 1,
    "tests": 266,
-   "ms": 939,
+   "ms": 938,
    "status": "found",
    "job": 11
   },
@@ -2555,7 +2555,7 @@
    "named": "p { padding-left: 460px }",
    "answers": 1,
    "tests": 272,
-   "ms": 981,
+   "ms": 976,
    "status": "found",
    "job": 11
   },
@@ -2568,7 +2568,7 @@
    "named": "#portfolio .container-fluid .portfolio-box .portfo { width: 130vw }",
    "answers": 1,
    "tests": 264,
-   "ms": 912,
+   "ms": 931,
    "status": "found",
    "job": 11
   },
@@ -2581,7 +2581,7 @@
    "named": ".mb-2 { transform: scale(0) }",
    "answers": 1,
    "tests": 273,
-   "ms": 956,
+   "ms": 941,
    "status": "found",
    "job": 11
   },
@@ -2594,7 +2594,7 @@
    "named": ".form-floating > .form-control, .form-floating > . { visibility: hidden }",
    "answers": 1,
    "tests": 298,
-   "ms": 1026,
+   "ms": 1037,
    "status": "found",
    "job": 11
   },
@@ -2607,7 +2607,7 @@
    "named": "button, [type=button], [type=reset], [type=submit] { visibility: hidden }",
    "answers": 1,
    "tests": 280,
-   "ms": 953,
+   "ms": 1006,
    "status": "found",
    "job": 11
   },
@@ -2620,7 +2620,7 @@
    "named": ".container, .container-fluid, .container-xxl, .con { margin-left: auto }",
    "answers": 2,
    "tests": 294,
-   "ms": 1029,
+   "ms": 1054,
    "status": "found",
    "job": 11
   },
@@ -2633,7 +2633,7 @@
    "named": ".bg-dark { width: 820px }",
    "answers": 1,
    "tests": 295,
-   "ms": 1034,
+   "ms": 1028,
    "status": "found",
    "job": 11
   },
@@ -2646,7 +2646,7 @@
    "named": ".px-4 { opacity: 0 }",
    "answers": 1,
    "tests": 321,
-   "ms": 1092,
+   "ms": 1087,
    "status": "found",
    "job": 11
   },
@@ -2659,7 +2659,7 @@
    "named": ".g-0, .gx-0 { margin-right: -240px }",
    "answers": 1,
    "tests": 286,
-   "ms": 1006,
+   "ms": 981,
    "status": "found",
    "job": 11
   },
@@ -2672,7 +2672,7 @@
    "named": ".row { margin-right: calc(-0.5 * var(--bs-gutter-x)) }",
    "answers": 2,
    "tests": 313,
-   "ms": 1110,
+   "ms": 1084,
    "status": "found",
    "job": 11
   },
@@ -2685,7 +2685,7 @@
    "named": ".navbar-brand { left: -9999px }",
    "answers": 2,
    "tests": 279,
-   "ms": 993,
+   "ms": 986,
    "status": "found",
    "job": 11
   },
@@ -2698,7 +2698,7 @@
    "named": ".bg-dark { width: 820px }",
    "answers": 1,
    "tests": 295,
-   "ms": 1019,
+   "ms": 1027,
    "status": "found",
    "job": 11
   },
@@ -2711,7 +2711,7 @@
    "named": "button, select { visibility: hidden }",
    "answers": 1,
    "tests": 319,
-   "ms": 1067,
+   "ms": 1080,
    "status": "found",
    "job": 11
   },
@@ -2724,7 +2724,7 @@
    "named": "img, svg { opacity: 0 }",
    "answers": 1,
    "tests": 256,
-   "ms": 897,
+   "ms": 900,
    "status": "found",
    "job": 11
   },
@@ -2737,7 +2737,7 @@
    "named": ".mx-auto { width: 130vw }",
    "answers": 1,
    "tests": 315,
-   "ms": 1109,
+   "ms": 1087,
    "status": "found",
    "job": 12
   },
@@ -2750,7 +2750,7 @@
    "named": "h1, .h1 { opacity: 0 }",
    "answers": 1,
    "tests": 276,
-   "ms": 913,
+   "ms": 926,
    "status": "found",
    "job": 12
   },
@@ -2763,7 +2763,7 @@
    "named": ".text-secondary { padding-left: 460px }",
    "answers": 1,
    "tests": 277,
-   "ms": 944,
+   "ms": 963,
    "status": "found",
    "job": 12
   },
@@ -2776,7 +2776,7 @@
    "named": ".flex-column { overflow-y: auto }",
    "answers": 1,
    "tests": 277,
-   "ms": 975,
+   "ms": 984,
    "status": "found",
    "job": 12
   },
@@ -2789,7 +2789,7 @@
    "named": ".mb-3 { left: -9999px }",
    "answers": 1,
    "tests": 430,
-   "ms": 1528,
+   "ms": 1444,
    "status": "found",
    "job": 12
   },
@@ -2802,7 +2802,7 @@
    "named": ".text-center { display: none }",
    "answers": 1,
    "tests": 277,
-   "ms": 928,
+   "ms": 865,
    "status": "found",
    "job": 12
   },
@@ -2815,7 +2815,7 @@
    "named": ".form-floating input.form-control, .form-floating  { padding-left: 460px }",
    "answers": 1,
    "tests": 424,
-   "ms": 1415,
+   "ms": 1472,
    "status": "found",
    "job": 12
   },
@@ -2828,7 +2828,7 @@
    "named": ".btn-outline-light { visibility: hidden }",
    "answers": 1,
    "tests": 331,
-   "ms": 1039,
+   "ms": 1101,
    "status": "found",
    "job": 12
   },
@@ -2841,7 +2841,7 @@
    "named": ".mb-3 { display: none }",
    "answers": 1,
    "tests": 419,
-   "ms": 1342,
+   "ms": 1406,
    "status": "found",
    "job": 12
   },
@@ -2854,7 +2854,7 @@
    "named": ".ms-auto { visibility: hidden }",
    "answers": 1,
    "tests": 291,
-   "ms": 990,
+   "ms": 964,
    "status": "found",
    "job": 12
   },
@@ -2867,7 +2867,7 @@
    "named": "img, svg { max-height: 0 }",
    "answers": 1,
    "tests": 314,
-   "ms": 1053,
+   "ms": 1048,
    "status": "found",
    "job": 12
   },
@@ -2880,7 +2880,7 @@
    "named": ".form-floating > label { min-width: 110% }",
    "answers": 2,
    "tests": 445,
-   "ms": 1512,
+   "ms": 1559,
    "status": "found",
    "job": 12
   },
@@ -2893,7 +2893,7 @@
    "named": ".rounded { opacity: 0 }",
    "answers": 1,
    "tests": 303,
-   "ms": 1022,
+   "ms": 1033,
    "status": "found",
    "job": 12
   },
@@ -2906,7 +2906,7 @@
    "named": "h4, .h4 { padding-left: 460px }",
    "answers": 1,
    "tests": 280,
-   "ms": 921,
+   "ms": 939,
    "status": "found",
    "job": 12
   },
@@ -2919,7 +2919,7 @@
    "named": ".copyright { display: none }",
    "answers": 1,
    "tests": 254,
-   "ms": 842,
+   "ms": 879,
    "status": "found",
    "job": 12
   },
@@ -2932,7 +2932,7 @@
    "named": ".me-auto { letter-spacing: 60px }",
    "answers": 1,
    "tests": 290,
-   "ms": 973,
+   "ms": 1010,
    "status": "found",
    "job": 12
   },
@@ -2945,7 +2945,7 @@
    "named": ".flex-column { margin-right: -240px }",
    "answers": 2,
    "tests": 290,
-   "ms": 926,
+   "ms": 911,
    "status": "found",
    "job": 12
   },
@@ -2958,7 +2958,7 @@
    "named": ".container, .container-fluid, .container-xxl, .con { min-width: 110% }",
    "answers": 1,
    "tests": 240,
-   "ms": 875,
+   "ms": 837,
    "status": "found",
    "job": 13
   },
@@ -2971,7 +2971,7 @@
    "named": ".signup-section .form-signup input { width: 130vw }",
    "answers": 1,
    "tests": 314,
-   "ms": 1089,
+   "ms": 1103,
    "status": "found",
    "job": 13
   },
@@ -2984,7 +2984,7 @@
    "named": "button:not(:disabled), [type=button]:not(:disabled { padding-left: 460px }",
    "answers": 1,
    "tests": 349,
-   "ms": 1227,
+   "ms": 1143,
    "status": "found",
    "job": 13
   },
@@ -2997,7 +2997,7 @@
    "named": "small, .small { min-width: 110% }",
    "answers": 1,
    "tests": 232,
-   "ms": 792,
+   "ms": 773,
    "status": "found",
    "job": 13
   },
@@ -3010,7 +3010,7 @@
    "named": ".btn:disabled, .btn.disabled, fieldset:disabled .b { display: none }",
    "answers": 1,
    "tests": 352,
-   "ms": 1209,
+   "ms": 1166,
    "status": "found",
    "job": 13
   },
@@ -3023,7 +3023,7 @@
    "named": ".navbar-brand { opacity: 0 }",
    "answers": 1,
    "tests": 291,
-   "ms": 1018,
+   "ms": 1029,
    "status": "found",
    "job": 13
   },
@@ -3036,7 +3036,7 @@
    "named": ".row { visibility: hidden }",
    "answers": 1,
    "tests": 270,
-   "ms": 864,
+   "ms": 873,
    "status": "found",
    "job": 13
   },
@@ -3049,7 +3049,7 @@
    "named": ".signup-section .form-signup input { width: 130vw }",
    "answers": 1,
    "tests": 314,
-   "ms": 1074,
+   "ms": 1073,
    "status": "found",
    "job": 13
   },
@@ -3062,7 +3062,20 @@
    "named": ".btn:disabled, .btn.disabled, fieldset:disabled .b { opacity: 0 }",
    "answers": 1,
    "tests": 352,
-   "ms": 1169,
+   "ms": 1212,
+   "status": "found",
+   "job": 13
+  },
+  {
+   "page": "startbootstrap-grayscale",
+   "type": "sticky",
+   "decls": 5106,
+   "planted": ".masthead { overflow-x: clip; overflow-y: hidden }",
+   "rank": 1,
+   "named": ".masthead { overflow-y: hidden }",
+   "answers": 1,
+   "tests": 323,
+   "ms": 1099,
    "status": "found",
    "job": 13
   },
@@ -3075,7 +3088,7 @@
    "named": "h4, .h4 { letter-spacing: 60px }",
    "answers": 1,
    "tests": 274,
-   "ms": 920,
+   "ms": 949,
    "status": "found",
    "job": 13
   },
@@ -3088,7 +3101,7 @@
    "named": ".projects-section .project-text { left: -9999px }",
    "answers": 2,
    "tests": 283,
-   "ms": 953,
+   "ms": 974,
    "status": "found",
    "job": 13
   },
@@ -3101,7 +3114,7 @@
    "named": ".contact-section .card hr { min-width: 640px }",
    "answers": 1,
    "tests": 325,
-   "ms": 1069,
+   "ms": 1090,
    "status": "found",
    "job": 13
   },
@@ -3114,7 +3127,7 @@
    "named": ".px-4 { left: -9999px }",
    "answers": 2,
    "tests": 340,
-   "ms": 1130,
+   "ms": 1142,
    "status": "found",
    "job": 13
   },
@@ -3127,7 +3140,7 @@
    "named": "p { margin-left: 300px }",
    "answers": 1,
    "tests": 291,
-   "ms": 979,
+   "ms": 985,
    "status": "found",
    "job": 13
   },
@@ -3140,7 +3153,7 @@
    "named": ".m-0 { padding-left: 460px }",
    "answers": 1,
    "tests": 321,
-   "ms": 1087,
+   "ms": 1101,
    "status": "found",
    "job": 13
   },
@@ -3153,20 +3166,7 @@
    "named": ".projects-section .project-text { overflow: hidden }",
    "answers": 1,
    "tests": 277,
-   "ms": 948,
-   "status": "found",
-   "job": 13
-  },
-  {
-   "page": "startbootstrap-grayscale",
-   "type": "missing",
-   "decls": 5105,
-   "planted": ".row { opacity: 0 }",
-   "rank": 1,
-   "named": ".row { opacity: 0 }",
-   "answers": 1,
-   "tests": 279,
-   "ms": 965,
+   "ms": 951,
    "status": "found",
    "job": 13
   },
@@ -3179,7 +3179,7 @@
    "named": ".testimonials .testimonial-item { display: none }",
    "answers": 1,
    "tests": 258,
-   "ms": 860,
+   "ms": 838,
    "status": "found",
    "job": 14
   },
@@ -3192,7 +3192,7 @@
    "named": "h2, .h2 { display: none }",
    "answers": 1,
    "tests": 243,
-   "ms": 839,
+   "ms": 813,
    "status": "found",
    "job": 14
   },
@@ -3205,7 +3205,7 @@
    "named": "h2, .h2 { min-width: 110% }",
    "answers": 1,
    "tests": 232,
-   "ms": 798,
+   "ms": 747,
    "status": "found",
    "job": 14
   },
@@ -3217,8 +3217,8 @@
    "rank": 1,
    "named": ".row { overflow-y: auto }",
    "answers": 1,
-   "tests": 241,
-   "ms": 814,
+   "tests": 256,
+   "ms": 883,
    "status": "found",
    "job": 14
   },
@@ -3231,7 +3231,7 @@
    "named": ".form-control-lg { left: -9999px }",
    "answers": 2,
    "tests": 294,
-   "ms": 953,
+   "ms": 963,
    "status": "found",
    "job": 14
   },
@@ -3244,7 +3244,7 @@
    "named": ".mb-4 { visibility: hidden }",
    "answers": 1,
    "tests": 254,
-   "ms": 833,
+   "ms": 826,
    "status": "found",
    "job": 14
   },
@@ -3257,7 +3257,7 @@
    "named": ".features-icons { min-width: 110% }",
    "answers": 1,
    "tests": 259,
-   "ms": 838,
+   "ms": 889,
    "status": "found",
    "job": 14
   },
@@ -3270,7 +3270,7 @@
    "named": ".lead { width: 130vw }",
    "answers": 1,
    "tests": 252,
-   "ms": 816,
+   "ms": 795,
    "status": "found",
    "job": 14
   },
@@ -3296,7 +3296,7 @@
    "named": ".h-100 { letter-spacing: 60px }",
    "answers": 1,
    "tests": 253,
-   "ms": 854,
+   "ms": 872,
    "status": "found",
    "job": 14
   },
@@ -3309,7 +3309,20 @@
    "named": ".btn-primary { visibility: hidden }",
    "answers": 1,
    "tests": 293,
-   "ms": 940,
+   "ms": 943,
+   "status": "found",
+   "job": 14
+  },
+  {
+   "page": "startbootstrap-landing-page",
+   "type": "sticky",
+   "decls": 4944,
+   "planted": ".testimonials { overflow-x: clip; overflow-y: hidden }",
+   "rank": 1,
+   "named": ".testimonials { overflow-y: hidden }",
+   "answers": 1,
+   "tests": 261,
+   "ms": 902,
    "status": "found",
    "job": 14
   },
@@ -3322,7 +3335,7 @@
    "named": ".position-relative { margin-right: -240px }",
    "answers": 2,
    "tests": 361,
-   "ms": 1165,
+   "ms": 1175,
    "status": "found",
    "job": 14
   },
@@ -3335,7 +3348,7 @@
    "named": ".bg-light { white-space: nowrap }",
    "answers": 1,
    "tests": 257,
-   "ms": 823,
+   "ms": 889,
    "status": "found",
    "job": 14
   },
@@ -3348,7 +3361,7 @@
    "named": ".showcase .showcase-text { min-width: 640px }",
    "answers": 1,
    "tests": 254,
-   "ms": 867,
+   "ms": 803,
    "status": "found",
    "job": 14
   },
@@ -3361,7 +3374,7 @@
    "named": ".text-muted { display: none }",
    "answers": 1,
    "tests": 253,
-   "ms": 802,
+   "ms": 758,
    "status": "found",
    "job": 14
   },
@@ -3374,20 +3387,7 @@
    "named": ".h-100 { min-width: 110% }",
    "answers": 1,
    "tests": 254,
-   "ms": 766,
-   "status": "found",
-   "job": 14
-  },
-  {
-   "page": "startbootstrap-landing-page",
-   "type": "scroll",
-   "decls": 4943,
-   "planted": ".col { min-width: 110% }",
-   "rank": 1,
-   "named": ".col { min-width: 110% }",
-   "answers": 1,
-   "tests": 314,
-   "ms": 954,
+   "ms": 761,
    "status": "found",
    "job": 14
   },
@@ -3400,7 +3400,7 @@
    "named": ".bg-black { padding-left: 460px }",
    "answers": 1,
    "tests": 329,
-   "ms": 1176,
+   "ms": 1151,
    "status": "found",
    "job": 15
   },
@@ -3413,7 +3413,7 @@
    "named": ".px-5 { left: -9999px }",
    "answers": 2,
    "tests": 306,
-   "ms": 1068,
+   "ms": 1107,
    "status": "found",
    "job": 15
   },
@@ -3426,7 +3426,7 @@
    "named": ".row { min-width: 640px }",
    "answers": 1,
    "tests": 304,
-   "ms": 1095,
+   "ms": 1104,
    "status": "found",
    "job": 15
   },
@@ -3439,7 +3439,7 @@
    "named": "small, .small { overflow: hidden }",
    "answers": 1,
    "tests": 266,
-   "ms": 980,
+   "ms": 927,
    "status": "found",
    "job": 15
   },
@@ -3452,7 +3452,7 @@
    "named": ".rounded-pill { margin-left: 300px }",
    "answers": 1,
    "tests": 371,
-   "ms": 1248,
+   "ms": 1310,
    "status": "found",
    "job": 15
   },
@@ -3465,7 +3465,7 @@
    "named": "h1, .h1 { display: none }",
    "answers": 1,
    "tests": 296,
-   "ms": 956,
+   "ms": 927,
    "status": "found",
    "job": 15
   },
@@ -3478,7 +3478,7 @@
    "named": "p { left: -9999px }",
    "answers": 2,
    "tests": 305,
-   "ms": 963,
+   "ms": 958,
    "status": "found",
    "job": 15
   },
@@ -3491,7 +3491,7 @@
    "named": ".px-5 { width: 820px }",
    "answers": 1,
    "tests": 285,
-   "ms": 879,
+   "ms": 885,
    "status": "found",
    "job": 15
   },
@@ -3504,7 +3504,7 @@
    "named": "button, [type=button], [type=reset], [type=submit] { visibility: hidden }",
    "answers": 1,
    "tests": 304,
-   "ms": 921,
+   "ms": 932,
    "status": "found",
    "job": 15
   },
@@ -3517,7 +3517,7 @@
    "named": ".lh-1 { display: none }",
    "answers": 1,
    "tests": 302,
-   "ms": 932,
+   "ms": 930,
    "status": "found",
    "job": 15
   },
@@ -3530,7 +3530,7 @@
    "named": ".device[data-device=iPhoneX][data-orientation=port { width: 130vw }",
    "answers": 1,
    "tests": 330,
-   "ms": 981,
+   "ms": 991,
    "status": "found",
    "job": 15
   },
@@ -3543,7 +3543,7 @@
    "named": "#mainNav .navbar-toggler { display: none }",
    "answers": 1,
    "tests": 308,
-   "ms": 934,
+   "ms": 930,
    "status": "found",
    "job": 15
   },
@@ -3556,7 +3556,7 @@
    "named": ".device[data-device=iPhoneX][data-orientation=port { visibility: hidden }",
    "answers": 1,
    "tests": 330,
-   "ms": 969,
+   "ms": 967,
    "status": "found",
    "job": 15
   },
@@ -3569,7 +3569,7 @@
    "named": ".mx-1 { visibility: hidden }",
    "answers": 1,
    "tests": 269,
-   "ms": 790,
+   "ms": 804,
    "status": "found",
    "job": 15
   },
@@ -3582,7 +3582,7 @@
    "named": ".bg-gradient-primary-to-secondary { opacity: 0 }",
    "answers": 1,
    "tests": 287,
-   "ms": 888,
+   "ms": 890,
    "status": "found",
    "job": 15
   },
@@ -3595,7 +3595,7 @@
    "named": ".flex-column { overflow-y: hidden }",
    "answers": 1,
    "tests": 305,
-   "ms": 903,
+   "ms": 950,
    "status": "found",
    "job": 15
   },
@@ -3608,7 +3608,7 @@
    "named": "small, .small { overflow-x: hidden }",
    "answers": 1,
    "tests": 266,
-   "ms": 792,
+   "ms": 812,
    "status": "found",
    "job": 15
   },
@@ -3621,7 +3621,7 @@
    "named": ".flex-grow-1 { margin-right: -240px }",
    "answers": 1,
    "tests": 253,
-   "ms": 846,
+   "ms": 858,
    "status": "found",
    "job": 16
   },
@@ -3634,7 +3634,7 @@
    "named": ".mb-0 { transform: scale(0) }",
    "answers": 1,
    "tests": 254,
-   "ms": 827,
+   "ms": 798,
    "status": "found",
    "job": 16
   },
@@ -3647,7 +3647,7 @@
    "named": ".p-0 { transform: scale(0) }",
    "answers": 1,
    "tests": 253,
-   "ms": 854,
+   "ms": 813,
    "status": "found",
    "job": 16
   },
@@ -3660,7 +3660,7 @@
    "named": ".social-icons .social-icon { min-width: 110% }",
    "answers": 1,
    "tests": 282,
-   "ms": 899,
+   "ms": 879,
    "status": "found",
    "job": 16
   },
@@ -3673,7 +3673,7 @@
    "named": "section.resume-section .resume-section-content { overflow: hidden }",
    "answers": 2,
    "tests": 248,
-   "ms": 825,
+   "ms": 839,
    "status": "found",
    "job": 16
   },
@@ -3686,7 +3686,7 @@
    "named": "p.lead { white-space: nowrap }",
    "answers": 1,
    "tests": 250,
-   "ms": 776,
+   "ms": 827,
    "status": "found",
    "job": 16
   },
@@ -3699,7 +3699,7 @@
    "named": ".social-icons .social-icon:last-child { opacity: 0 }",
    "answers": 1,
    "tests": 252,
-   "ms": 745,
+   "ms": 733,
    "status": "found",
    "job": 16
   },
@@ -3712,7 +3712,7 @@
    "named": ".flex-column { overflow: hidden }",
    "answers": 2,
    "tests": 260,
-   "ms": 787,
+   "ms": 781,
    "status": "found",
    "job": 16
   },
@@ -3725,7 +3725,7 @@
    "named": "#sideNav { transform: scale(0) }",
    "answers": 1,
    "tests": 272,
-   "ms": 768,
+   "ms": 780,
    "status": "found",
    "job": 16
   },
@@ -3738,7 +3738,7 @@
    "named": ".flex-shrink-0 { opacity: 0 }",
    "answers": 1,
    "tests": 245,
-   "ms": 690,
+   "ms": 682,
    "status": "found",
    "job": 16
   },
@@ -3751,7 +3751,7 @@
    "named": "h1, .h1 { left: -9999px }",
    "answers": 2,
    "tests": 257,
-   "ms": 725,
+   "ms": 732,
    "status": "found",
    "job": 16
   },
@@ -3764,7 +3764,7 @@
    "named": "p.lead { left: -9999px }",
    "answers": 2,
    "tests": 255,
-   "ms": 720,
+   "ms": 726,
    "status": "found",
    "job": 16
   },
@@ -3777,7 +3777,7 @@
    "named": "input, button, select, optgroup, textarea { visibility: hidden }",
    "answers": 1,
    "tests": 266,
-   "ms": 725,
+   "ms": 729,
    "status": "found",
    "job": 16
   },
@@ -3790,7 +3790,7 @@
    "named": ".flex-grow-1 { overflow: hidden }",
    "answers": 1,
    "tests": 253,
-   "ms": 725,
+   "ms": 719,
    "status": "found",
    "job": 16
   },
@@ -3803,7 +3803,7 @@
    "named": ".container, .container-fluid, .container-xxl, .con { min-width: 640px }",
    "answers": 1,
    "tests": 300,
-   "ms": 843,
+   "ms": 858,
    "status": "found",
    "job": 16
   },
@@ -3815,8 +3815,8 @@
    "rank": 1,
    "named": ".justify-content-between { overflow-y: hidden }",
    "answers": 1,
-   "tests": 242,
-   "ms": 693,
+   "tests": 255,
+   "ms": 736,
    "status": "found",
    "job": 16
   },
@@ -3828,8 +3828,8 @@
    "rank": 1,
    "named": ".flex-column { overflow-x: hidden }",
    "answers": 1,
-   "tests": 241,
-   "ms": 677,
+   "tests": 252,
+   "ms": 713,
    "status": "found",
    "job": 16
   },
@@ -3842,7 +3842,7 @@
    "named": ".list-inline-item { width: 820px }",
    "answers": 1,
    "tests": 254,
-   "ms": 814,
+   "ms": 846,
    "status": "found",
    "job": 17
   },
@@ -3855,7 +3855,7 @@
    "named": ".portfolio-item { overflow: hidden }",
    "answers": 5,
    "tests": 325,
-   "ms": 1174,
+   "ms": 1164,
    "status": "found",
    "job": 17
   },
@@ -3868,7 +3868,7 @@
    "named": ".masthead { width: 820px }",
    "answers": 1,
    "tests": 298,
-   "ms": 977,
+   "ms": 1017,
    "status": "found",
    "job": 17
   },
@@ -3881,7 +3881,7 @@
    "named": ".callout { padding-left: 460px }",
    "answers": 1,
    "tests": 299,
-   "ms": 1016,
+   "ms": 979,
    "status": "found",
    "job": 17
   },
@@ -3894,7 +3894,7 @@
    "named": ".content-section-heading h2, .content-section-head { padding-left: 460px }",
    "answers": 1,
    "tests": 251,
-   "ms": 822,
+   "ms": 942,
    "status": "found",
    "job": 17
   },
@@ -3907,7 +3907,7 @@
    "named": ".g-4, .gx-4 { overflow-y: auto }",
    "answers": 1,
    "tests": 300,
-   "ms": 959,
+   "ms": 944,
    "status": "found",
    "job": 17
   },
@@ -3920,7 +3920,7 @@
    "named": "ol, ul, dl { min-width: 110% }",
    "answers": 1,
    "tests": 253,
-   "ms": 766,
+   "ms": 762,
    "status": "found",
    "job": 17
   },
@@ -3933,7 +3933,7 @@
    "named": ".lead { overflow-x: hidden }",
    "answers": 1,
    "tests": 311,
-   "ms": 935,
+   "ms": 926,
    "status": "found",
    "job": 17
   },
@@ -3946,7 +3946,7 @@
    "named": ".lead { min-width: 640px }",
    "answers": 1,
    "tests": 311,
-   "ms": 909,
+   "ms": 913,
    "status": "found",
    "job": 17
   },
@@ -3959,7 +3959,7 @@
    "named": "h2, .h2 { display: none }",
    "answers": 1,
    "tests": 295,
-   "ms": 864,
+   "ms": 873,
    "status": "found",
    "job": 17
   },
@@ -3972,7 +3972,7 @@
    "named": ".row > * { opacity: 0 }",
    "answers": 1,
    "tests": 275,
-   "ms": 830,
+   "ms": 826,
    "status": "found",
    "job": 17
   },
@@ -3985,7 +3985,7 @@
    "named": ".g-0, .gx-0 { opacity: 0 }",
    "answers": 1,
    "tests": 295,
-   "ms": 885,
+   "ms": 882,
    "status": "found",
    "job": 17
   },
@@ -3998,7 +3998,7 @@
    "named": ".callout { min-width: 110% }",
    "answers": 1,
    "tests": 297,
-   "ms": 883,
+   "ms": 863,
    "status": "found",
    "job": 17
   },
@@ -4011,7 +4011,7 @@
    "named": ".text-secondary { width: 130vw }",
    "answers": 1,
    "tests": 252,
-   "ms": 753,
+   "ms": 761,
    "status": "found",
    "job": 17
   },
@@ -4024,7 +4024,7 @@
    "named": ".mb-1 { opacity: 0 }",
    "answers": 1,
    "tests": 297,
-   "ms": 885,
+   "ms": 876,
    "status": "found",
    "job": 17
   },
@@ -4037,7 +4037,7 @@
    "named": ".img-fluid { display: none }",
    "answers": 1,
    "tests": 277,
-   "ms": 792,
+   "ms": 796,
    "status": "found",
    "job": 17
   },
@@ -4050,7 +4050,7 @@
    "named": ".px-4 { visibility: hidden }",
    "answers": 1,
    "tests": 272,
-   "ms": 789,
+   "ms": 787,
    "status": "found",
    "job": 17
   }

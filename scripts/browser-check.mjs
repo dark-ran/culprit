@@ -12,7 +12,7 @@ const shots = process.env.SHOTS;
 
 const BROKEN = '<!doctype html><html><head><title>t</title><link rel="stylesheet" href="site.css"></head><body><div class="wrap"><form class="card"><input value="secret-typed"><b>Hello</b></form></div><script>document.querySelector("b").textContent="Made by script"</script></body></html>';
 const CSS = 'body { margin: 0; }\n.wrap { padding: 10px; }\n.card { color: teal;\n  min-width: 1700px; }\n';
-const site = createServer((q, r) => { const css = q.url.endsWith('.css'); r.setHeader('content-type', css ? 'text/css' : 'text/html'); r.end(css ? CSS : BROKEN); }).listen(4185);
+const site = createServer((q, r) => { const css = q.url.endsWith('.css'); r.setHeader('content-type', css ? 'text/css' : 'text/html'); setTimeout(() => r.end(css ? CSS : BROKEN), css && q.headers['sec-fetch-dest'] === 'empty' ? 1500 : 0); }) /* slow for the bookmark: the new tab is ready first */.listen(4185);
 
 const checks = {};
 const text = (p) => p.innerText('#verdict');

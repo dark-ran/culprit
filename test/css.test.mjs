@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCss, blank } from '../src/css.js';
+import { parseCss, blank, spread } from '../src/css.js';
 
 const list = (css) => parseCss(css).map((d) => `${d.selector}|${d.prop}|${d.value}${d.important ? '!' : ''}`);
 
@@ -35,4 +35,13 @@ test('blanking keeps length, lines and every other declaration', () => {
   assert.equal(out.split('\n').length, css.split('\n').length);
   assert.deepEqual(parseCss(out).map((x) => [x.prop, x.line]), [['color', 2], ['top', 5]]);
   assert.deepEqual(d.map((x) => x.line), [2, 3, 5]);
+});
+
+test('spreading out minified css keeps every declaration', () => {
+  const css = `@charset "UTF-8";/*! a;b{} */` + `:root{--x:1;--u:url(data:image/svg+xml;base64,AA==)}.a:not(.b){content:";}";background:url("a;b.png");width:calc(1px + (2px*3))}@media (min-width:10px){.c\\;d{color:red;margin:0!important}}`.repeat(3);
+  const pick = (d) => [d.selector, d.prop, d.value, d.important, d.at.join()];
+  const wide = spread(css);
+  assert.deepEqual(parseCss(wide).map(pick), parseCss(css).map(pick));
+  assert.ok(new Set(parseCss(wide).map((d) => d.line)).size === parseCss(css).length);
+  assert.equal(spread('.a { color: red; }'), '.a { color: red; }');
 });

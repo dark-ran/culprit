@@ -1,5 +1,5 @@
 // Turns pasted HTML and CSS into a page inside a sandboxed frame whose declarations can be switched on and off.
-import { parseCss, blank } from './css.js';
+import { parseCss, blank, spread } from './css.js';
 
 const FRAME_CSS = `*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}`;
 
@@ -71,7 +71,8 @@ export class LivePage {
     this.sheets = page.sheets.map((s, i) => {
       const el = this.doc.querySelector(`style[data-culprit-sheet="${i}"]`);
       if (s.media) el.media = s.media;
-      return { name: s.name, css: s.css, set: (t) => { el.textContent = t; } };
+      const css = spread(s.css);
+      return { name: css === s.css ? s.name : `${s.name} (spread out)`, css, set: (t) => { el.textContent = t; } };
     });
     // Each style="" attribute is a one-rule stylesheet of its own.
     for (const el of this.doc.body.querySelectorAll('[style]')) {

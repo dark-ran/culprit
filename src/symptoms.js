@@ -79,6 +79,31 @@ export function overflowing(doc) {
   return found.filter((f) => f.right > far - 1).map((f) => f.el).filter((el, _, all) => !all.some((o) => o !== el && o.contains(el)));
 }
 
+// Whether anything can be seen of what lies on top. A clear layer over a label hides nothing.
+function paints(top, el) {
+  if (/^(img|video|canvas|picture|iframe)$/.test(top.localName) || top.ownerSVGElement) return true;
+  for (let e = top; e && !e.contains(el); e = e.parentElement) {
+    const s = css(e);
+    if (s.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor)) return true;
+  }
+  return false;
+}
+
+// When no box reaches past the edge, something without a box of its own does, usually a ::before or ::after.
+// Follow it down: the innermost element that makes the page fit when what sticks out of it is clipped. Clipping moves nothing.
+function locate(doc) {
+  const fits = (el) => {
+    const was = el.getAttribute('style');
+    el.style.setProperty('overflow', 'clip', 'important');
+    const ok = pageOverflow(doc) <= 1;
+    if (was === null) el.removeAttribute('style'); else el.setAttribute('style', was);
+    return ok;
+  };
+  let at = null;
+  for (let next = [...doc.body.children].find(fits); next; next = [...next.children].find(fits)) at = next;
+  return at;
+}
+
 function topAt(el) {
   const doc = el.ownerDocument, w = doc.defaultView;
   let b = clippedRect(el);
@@ -90,7 +115,7 @@ function topAt(el) {
   for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) for (const fy of [0.15, 0.5, 0.85]) {
     const top = doc.elementFromPoint(x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy);
     total++;
-    if (top && top !== el && !el.contains(top)) { hidden++; by.set(top, (by.get(top) || 0) + 1); }
+    if (top && top !== el && !el.contains(top) && paints(top, el)) { hidden++; by.set(top, (by.get(top) || 0) + 1); }
   }
   const [cover] = [...by].sort((a, b) => b[1] - a[1])[0] || [null];
   return { part: hidden / total, cover };
@@ -103,13 +128,17 @@ export function stickyState(el) {
   const offset = parseFloat(css(el).top);
   const start = el.getBoundingClientRect().top;
   const room = doc.scrollingElement.scrollHeight - w.innerHeight;
-  const goal = Math.min(room, start + 160);
-  if (Number.isNaN(offset)) return { stuck: false, noOffset: true, drift: 160 };
+  const goal = Math.min(room, start - (offset || 0) + 60); // a little past the point where it should catch
+  if (Number.isNaN(offset)) return { stuck: false, noOffset: true, drift: 60 };
   if (goal <= start - offset + 4) return { stuck: true, unknown: true }; // the page is too short to tell
+  // Stuck means scrolling a bit further no longer moves it. (Its exact place can be shifted by a transform.)
+  w.scrollTo(0, goal - Math.min(12, (goal - start + offset) / 2));
+  const from = el.getBoundingClientRect().top;
+  const y = w.scrollY;
   w.scrollTo(0, goal);
-  const now = el.getBoundingClientRect().top;
+  const drift = from - el.getBoundingClientRect().top, went = w.scrollY - y;
   w.scrollTo(0, 0);
-  return { stuck: Math.abs(now - offset) <= 2, drift: offset - now };
+  return { stuck: Math.abs(drift) < went / 2, drift };
 }
 
 export const SYMPTOMS = {
@@ -162,13 +191,14 @@ export function detect(doc) {
   const out = [];
   if (pageOverflow(doc) > 1) {
     const [el] = overflowing(doc).sort((a, b) => a.childElementCount - b.childElementCount); // on a tie, the simplest one
-    out.push({ type: 'scroll', el: el || null });
+    out.push({ type: 'scroll', el: el || null, near: el || locate(doc) });
   }
   for (const el of doc.body.getElementsByTagName('*')) {
     const s = css(el);
     if (s.position === 'sticky' && s.display !== 'none' && s.top !== 'auto' && !insideScroller(el)) {
       const st = stickyState(el);
-      if (!st.stuck) out.push({ type: 'sticky', el });
+      // With no spare height in its parent it has nowhere to travel, which is often on purpose. Pointing at it still works.
+      if (!st.stuck && el.parentElement.offsetHeight - el.offsetHeight > 72) out.push({ type: 'sticky', el });
     }
     if (+s.zIndex > 0 && s.position !== 'static' && isVisible(el) && el.textContent.trim()) {
       const m = SYMPTOMS.covered.measure(doc, el);

@@ -63,7 +63,7 @@ export class Search {
   same(m) { return this.symptom.type !== 'covered' || m.cover === this.before.cover; }
 
   touches(d) {
-    const { el } = this.symptom;
+    const el = this.symptom.el || this.symptom.near;
     if (!el) return true;
     this.near ??= nearby(el);
     if (d.inline) return this.near.has(d.inline);
@@ -140,7 +140,7 @@ export class Search {
   get awayWidth() { return this.live.frameWidth >= 800 ? 390 : 1280; }
 
   compare(before, now) {
-    const { el } = this.symptom;
+    const el = this.symptom.el || this.symptom.near;
     const all = this.live.doc.body.getElementsByTagName('*');
     let moved = 0, shift = 0;
     now.forEach((b, i) => {
@@ -222,7 +222,7 @@ function swaps(d, type) {
   const out = [];
   if (type === 'scroll' || type === 'sticksOut') {
     if (d.prop === 'min-width') out.push(`min-width: min(${v}, 100%)`, `box-sizing: border-box; min-width: min(${v}, 100%)`);
-    if (d.prop === 'width' || d.prop === 'inline-size') out.push(`max-width: ${v}`, `width: min(${v}, 100%)`, 'width: 100%');
+    if (/^(width|inline-size)$/.test(d.prop) && /\d/.test(v)) out.push(`max-width: ${v}`, `width: min(${v}, 100%)`, 'width: 100%');
     if (d.prop === 'white-space') out.push('white-space: normal');
     if (/^grid-template(-columns)?$/.test(d.prop)) out.push(`${d.prop}: ${v.replace(/(^|[\s,(])(\d*\.?\d+fr)/g, '$1minmax(0, $2)')}`, `${d.prop}: ${v.replace(/minmax\(\s*([\d.]+\w+)\s*,/g, 'minmax(min($1, 100%),')}`);
     if (d.prop === 'flex-shrink' || d.prop === 'flex') out.push('flex: 0 1 auto');
